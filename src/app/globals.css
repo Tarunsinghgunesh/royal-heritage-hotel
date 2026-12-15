@@ -3,22 +3,21 @@
 @tailwind utilities;
 
 :root {
-  --bg-obsidian: #070b14;
-  --bg-midnight: #0b1222;
-  --ivory: #f8f5ef;
-  --gold: #d4af37;
-  --champagne: #f3e5ab;
-  --cyan-live: #00e5ff;
+  --bg-navy: #0c1220;
+  --bg-midnight: #121b2f;
+  --royal-gold: #c6a65a;
+  --champagne: #ead9a6;
+  --crisp-white: #ffffff;
 }
 
 html {
   scroll-behavior: smooth;
-  background-color: #070b14;
+  background-color: #0c1220;
   color: #f8f5ef;
 }
 
 body {
-  background: radial-gradient(circle at 50% 0%, #101a32 0%, #0b1222 35%, #070b14 82%);
+  background: radial-gradient(circle at 50% 0%, #17223b 0%, #0c1220 45%, #070b14 90%);
   color: #f8f5ef;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
@@ -30,30 +29,37 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #070b14;
+  background: #0c1220;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, #9a7b2c 0%, #d4af37 50%, #7d611c 100%);
+  background: linear-gradient(180deg, #8f7434 0%, #c6a65a 50%, #6b5522 100%);
   border-radius: 999px;
 }
 
 .glass-panel {
-  background: rgba(11, 18, 34, 0.72);
+  background: rgba(12, 18, 32, 0.78);
   backdrop-filter: blur(22px);
   -webkit-backdrop-filter: blur(22px);
-  border: 1px solid rgba(212, 175, 55, 0.22);
+  border: 1px solid rgba(198, 166, 90, 0.28);
 }
 
 .glass-hud {
-  background: rgba(7, 11, 20, 0.78);
+  background: rgba(12, 18, 32, 0.84);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(243, 229, 171, 0.18);
+  border: 1px solid rgba(234, 217, 166, 0.24);
+}
+
+.luxury-white-card {
+  background: #ffffff;
+  color: #0c1220;
+  border: 1px solid rgba(198, 166, 90, 0.35);
+  box-shadow: 0 20px 45px -18px rgba(4, 8, 18, 0.45);
 }
 
 .gold-shimmer-text {
-  background: linear-gradient(135deg, #f8f5ef 0%, #d4af37 45%, #fff4cc 70%, #b8860b 100%);
+  background: linear-gradient(135deg, #ffffff 0%, #ead9a6 35%, #c6a65a 70%, #9b7d39 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -69,7 +75,7 @@ body {
 @media print {
   body {
     background: #ffffff !important;
-    color: #111827 !important;
+    color: #0c1220 !important;
   }
   .no-print {
     display: none !important;

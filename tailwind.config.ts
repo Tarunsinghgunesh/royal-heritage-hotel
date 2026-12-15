@@ -9,15 +9,15 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        obsidian: "#070b14",
-        midnight: "#0b1222",
-        ivory: "#f8f5ef",
+        obsidian: "#0C1220",
+        midnight: "#121B2F",
+        ivory: "#F8F5EF",
         gold: {
-          DEFAULT: "#d4af37",
-          light: "#f3e5ab",
-          dim: "#9a7b2c",
+          DEFAULT: "#C6A65A",
+          light: "#EAD9A6",
+          dim: "#8F7434",
         },
-        champagne: "#f3e5ab",
+        champagne: "#EAD9A6",
         cyan: {
           live: "#00e5ff",
         },
@@ -27,11 +27,11 @@ const config: Config = {
         sans: ["var(--font-jakarta)", "system-ui", "sans-serif"],
       },
       backgroundImage: {
-        "gold-gradient": "linear-gradient(135deg, #d4af37 0%, #f3e5ab 50%, #b8860b 100%)",
-        "obsidian-radial": "radial-gradient(ellipse at top, #111b33 0%, #0b1222 45%, #070b14 100%)",
+        "gold-gradient": "linear-gradient(135deg, #C6A65A 0%, #EAD9A6 52%, #A6863E 100%)",
+        "obsidian-radial": "radial-gradient(ellipse at top, #18233C 0%, #0C1220 55%, #080D18 100%)",
       },
       boxShadow: {
-        "gold-glow": "0 0 32px -6px rgba(212, 175, 55, 0.35)",
+        "gold-glow": "0 0 32px -6px rgba(198, 166, 90, 0.38)",
         "cyan-glow": "0 0 22px -4px rgba(0, 229, 255, 0.45)",
       },
     },

@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Sparkles, X, Building2, MapPin, MessageCircle, Quote, Check } from "lucide-react";
 import { useHospitality } from "@/context/HospitalityContext";
-import { DEFAULT_BRAND } from "@/data/seedData";
+import { useTapServe } from "@/context/TapServeContext";
 
 interface WhiteLabelModalProps {
   open: boolean;
@@ -12,7 +12,9 @@ interface WhiteLabelModalProps {
 }
 
 export default function WhiteLabelModal({ open, onClose }: WhiteLabelModalProps) {
-  const { state, updateBrand } = useHospitality();
+  const { updateBrand: updateLegacyBrand } = useHospitality();
+  const { state, updateBrand } = useTapServe();
+
   const [hotelName, setHotelName] = useState(state.brand.hotelName);
   const [city, setCity] = useState(state.brand.city);
   const [tagline, setTagline] = useState(state.brand.tagline);
@@ -30,17 +32,19 @@ export default function WhiteLabelModal({ open, onClose }: WhiteLabelModalProps)
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    updateBrand({
-      hotelName: hotelName.trim() || DEFAULT_BRAND.hotelName,
-      city: city.trim() || DEFAULT_BRAND.city,
-      tagline: tagline.trim() || DEFAULT_BRAND.tagline,
-      whatsappNumber: whatsappNumber.trim() || DEFAULT_BRAND.whatsappNumber,
-    });
+    const next = {
+      hotelName: hotelName.trim() || "The Grand Barso",
+      city: city.trim() || "Rajasthan Heritage Sanctuary",
+      tagline: tagline.trim() || "Luxury 3D AI-View Palace & TapServe Smart Ordering Ecosystem",
+      whatsappNumber: whatsappNumber.trim() || "+91 98290 45108",
+    };
+    updateBrand(next);
+    updateLegacyBrand(next);
     setSavedFlash(true);
     setTimeout(() => {
       setSavedFlash(false);
       onClose();
-    }, 550);
+    }, 500);
   };
 
   return (
@@ -62,14 +66,11 @@ export default function WhiteLabelModal({ open, onClose }: WhiteLabelModalProps)
               <div>
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gold/15 border border-gold/30 text-champagne text-xs font-medium mb-2">
                   <Sparkles className="w-3.5 h-3.5 text-gold" />
-                  Agency White-Label Switcher
+                  White-Label Demo Switcher
                 </div>
-                <h3 className="font-serif text-2xl text-ivory">
+                <h3 className="font-serif text-2xl text-white">
                   Customize Hotel Brand Live
                 </h3>
-                <p className="text-xs text-slate-400 mt-1">
-                  Update the hotel name, city, and tagline across all 6 pages before your client pitch.
-                </p>
               </div>
               <button
                 type="button"
@@ -80,50 +81,35 @@ export default function WhiteLabelModal({ open, onClose }: WhiteLabelModalProps)
               </button>
             </div>
 
-            <div className="flex flex-wrap gap-2 mb-5">
+            <div className="flex flex-wrap gap-2 mb-4">
               <button
                 type="button"
                 onClick={() => {
-                  setHotelName(DEFAULT_BRAND.hotelName);
-                  setCity(DEFAULT_BRAND.city);
-                  setTagline(DEFAULT_BRAND.tagline);
-                  setWhatsappNumber(DEFAULT_BRAND.whatsappNumber);
+                  setHotelName("The Grand Barso");
+                  setCity("Rajasthan Heritage Sanctuary");
+                  setTagline("Luxury 3D AI-View Palace & TapServe Smart Ordering Ecosystem");
+                }}
+                className="text-xs px-2.5 py-1 rounded-lg bg-white/5 hover:bg-gold/15 border border-white/10 text-slate-200 transition"
+              >
+                The Grand Barso
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setHotelName("The Royal Heritage");
+                  setCity("Udaipur, Rajasthan");
+                  setTagline("5-Star Palace Hotel & TapServe Digital Ecosystem");
                 }}
                 className="text-xs px-2.5 py-1 rounded-lg bg-white/5 hover:bg-gold/15 border border-white/10 text-slate-200 transition"
               >
                 The Royal Heritage
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setHotelName("Maharaja Laxmi Vilas");
-                  setCity("Bharatpur, Rajasthan");
-                  setTagline("5-Star Heritage Suites, Fine Dining & Grand Royal Banquets");
-                  setWhatsappNumber("+91 98290 11200");
-                }}
-                className="text-xs px-2.5 py-1 rounded-lg bg-white/5 hover:bg-gold/15 border border-white/10 text-slate-200 transition"
-              >
-                Laxmi Vilas Bharatpur
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setHotelName("The Oberoi Amarvilas");
-                  setCity("Agra, Uttar Pradesh");
-                  setTagline("Timeless Mughal Architecture & Bespoke Palace Hospitality");
-                  setWhatsappNumber("+91 98101 44500");
-                }}
-                className="text-xs px-2.5 py-1 rounded-lg bg-white/5 hover:bg-gold/15 border border-white/10 text-slate-200 transition"
-              >
-                Amarvilas Edition
               </button>
             </div>
 
             <form onSubmit={handleSave} className="space-y-4">
               <div>
                 <label className="flex items-center gap-1.5 text-xs font-medium text-champagne mb-1.5">
-                  <Building2 className="w-3.5 h-3.5 text-gold" />
-                  Hotel Name
+                  <Building2 className="w-3.5 h-3.5 text-gold" /> Hotel Name
                 </label>
                 <input
                   type="text"
@@ -135,8 +121,7 @@ export default function WhiteLabelModal({ open, onClose }: WhiteLabelModalProps)
 
               <div>
                 <label className="flex items-center gap-1.5 text-xs font-medium text-champagne mb-1.5">
-                  <MapPin className="w-3.5 h-3.5 text-gold" />
-                  City
+                  <MapPin className="w-3.5 h-3.5 text-gold" /> City
                 </label>
                 <input
                   type="text"
@@ -148,8 +133,7 @@ export default function WhiteLabelModal({ open, onClose }: WhiteLabelModalProps)
 
               <div>
                 <label className="flex items-center gap-1.5 text-xs font-medium text-champagne mb-1.5">
-                  <Quote className="w-3.5 h-3.5 text-gold" />
-                  Tagline
+                  <Quote className="w-3.5 h-3.5 text-gold" /> Tagline
                 </label>
                 <input
                   type="text"
@@ -161,8 +145,7 @@ export default function WhiteLabelModal({ open, onClose }: WhiteLabelModalProps)
 
               <div>
                 <label className="flex items-center gap-1.5 text-xs font-medium text-champagne mb-1.5">
-                  <MessageCircle className="w-3.5 h-3.5 text-gold" />
-                  Concierge WhatsApp
+                  <MessageCircle className="w-3.5 h-3.5 text-gold" /> Concierge WhatsApp
                 </label>
                 <input
                   type="text"
@@ -172,27 +155,20 @@ export default function WhiteLabelModal({ open, onClose }: WhiteLabelModalProps)
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-2">
+              <div className="flex justify-end gap-3 pt-2">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2.5 rounded-xl border border-white/10 text-xs text-slate-300 hover:bg-white/5"
+                  className="px-4 py-2.5 rounded-xl border border-white/10 text-xs text-slate-300"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gold-gradient text-obsidian font-semibold text-xs shadow-gold-glow hover:brightness-110"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gold-gradient text-obsidian font-semibold text-xs shadow-gold-glow"
                 >
-                  {savedFlash ? (
-                    <>
-                      <Check className="w-4 h-4" /> Applied Live
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles className="w-4 h-4" /> Apply Brand
-                    </>
-                  )}
+                  {savedFlash ? <Check className="w-4 h-4" /> : <Sparkles className="w-4 h-4" />}
+                  {savedFlash ? "Saved Live" : "Apply Brand"}
                 </button>
               </div>
             </form>

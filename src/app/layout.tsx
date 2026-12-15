@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { HospitalityProvider } from "@/context/HospitalityContext";
+import { TapServeProvider } from "@/context/TapServeContext";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 
@@ -20,9 +21,9 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "The Royal Heritage — 5-Star Palace Hotel & Fine-Dining Ecosystem",
+  title: "The Grand Barso — 3D AI-View Hospitality & TapServe Ecosystem",
   description:
-    "Ultra-luxury multi-page 5-star hotel & fine-dining ecosystem with digital room PIN keys, live running folio, and Hindi female voice staff command center.",
+    "Luxury 5-Star Rajasthani Heritage Hotel & TapServe Smart Ordering Web App with 3D AI View, real-time multi-tab sync, voice alerts, and live QR studio.",
 };
 
 export default function RootLayout({
@@ -34,9 +35,11 @@ export default function RootLayout({
     <html lang="en" className={`${playfair.variable} ${jakarta.variable} dark`}>
       <body className="font-sans antialiased selection:bg-gold/30 selection:text-champagne min-h-screen flex flex-col">
         <HospitalityProvider>
-          <Navbar />
-          <main className="flex-1">{children}</main>
-          <Footer />
+          <TapServeProvider>
+            <Navbar />
+            <main className="flex-1">{children}</main>
+            <Footer />
+          </TapServeProvider>
         </HospitalityProvider>
       </body>
     </html>
