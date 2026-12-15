@@ -1,23 +1,39 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { BellRing, CheckCircle2, Clock, UtensilsCrossed, Volume2 } from "lucide-react";
+import {
+  BellRing,
+  CheckCircle2,
+  Clock,
+  UtensilsCrossed,
+  Volume2,
+} from "lucide-react";
+import LiveSyncBadge from "@/components/LiveSyncBadge";
 import { useTapServe } from "@/context/TapServeContext";
 import { formatTimeAgo } from "@/utils/formatters";
-import { speakTapServeAlert } from "@/utils/tapServeAudio";
+import {
+  sourceLabelToHindi,
+  speakTapServeAlert,
+} from "@/utils/tapServeAudio";
 
 export default function WaiterPage() {
-  const { state, soundEnabled, subscribeEvents, markOrderServed } =
-    useTapServe();
+  const {
+    state,
+    soundEnabled,
+    setSoundEnabled,
+    subscribeEvents,
+    markOrderServed,
+  } = useTapServe();
 
-  // Voice + Chime when Kitchen marks an order READY
+  const [audioUnlocked, setAudioUnlocked] = useState(false);
+
   useEffect(() => {
     return subscribeEvents((evt) => {
       if (evt.type === "ORDER_STAGE_CHANGED" && evt.stage === "ready") {
+        const locHindi = sourceLabelToHindi(evt.sourceLabel);
         speakTapServeAlert(
-          evt.message ||
-            `Order for ${evt.sourceLabel || "Guest"} is ready to serve!`,
+          `वेटर अलर्ट! ${locHindi} का ऑर्डर सर्व करने के लिए बिल्कुल तैयार है।`,
           soundEnabled,
           "waiter"
         );
@@ -33,37 +49,48 @@ export default function WaiterPage() {
   return (
     <div className="max-w-3xl mx-auto px-4 py-8 space-y-6">
       <div className="glass-panel rounded-3xl p-5 shadow-gold-glow flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-gold font-semibold">
-            <BellRing className="w-4 h-4 animate-bounce" />
-            Waiter &amp; Butler Service App
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.2em] text-gold font-semibold">
+              <BellRing className="w-4 h-4 animate-bounce" />
+              Waiter &amp; Butler Service App
+            </span>
+            <LiveSyncBadge />
           </div>
-          <h1 className="font-serif text-2xl sm:text-3xl text-white mt-0.5">
+          <h1 className="font-serif text-2xl sm:text-3xl text-white">
             Ready to Serve ({readyOrders.length})
           </h1>
         </div>
         <button
           type="button"
-          onClick={() =>
+          onClick={() => {
+            setSoundEnabled(true);
+            setAudioUnlocked(true);
             speakTapServeAlert(
-              "Order for Table 3 is ready to serve!",
-              soundEnabled,
+              "वेटर अलर्ट चालू हो गया है! टेबल नंबर 1 का ऑर्डर सर्व करने के लिए तैयार है।",
+              true,
               "waiter"
-            )
-          }
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gold-gradient text-obsidian font-semibold text-xs"
+            );
+          }}
+          className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-semibold text-xs transition ${
+            audioUnlocked
+              ? "bg-emerald-500/20 border border-emerald-400/50 text-emerald-300"
+              : "bg-gold-gradient text-obsidian"
+          }`}
         >
-          <Volume2 className="w-4 h-4" /> Test Waiter Alert
+          <Volume2 className="w-4 h-4" />
+          {audioUnlocked
+            ? "Hindi Voice & Sound Active"
+            : "Enable Voice & Sound Alerts"}
         </button>
       </div>
 
-      {/* Ready to Serve Pulsing Cards */}
       {readyOrders.length === 0 ? (
         <div className="glass-panel rounded-3xl p-10 text-center space-y-2">
           <UtensilsCrossed className="w-9 h-9 text-gold mx-auto opacity-80" />
           <div className="font-serif text-xl text-white">No Pickups Waiting</div>
           <p className="text-xs text-slate-400">
-            When Kitchen marks an order READY, it will pulse here with a voice announcement.
+            When Kitchen marks an order READY, it will pulse here with a Hindi female voice announcement.
           </p>
         </div>
       ) : (
@@ -114,14 +141,13 @@ export default function WaiterPage() {
                 className="w-full py-3.5 rounded-2xl bg-gold-gradient text-obsidian font-bold text-sm flex items-center justify-center gap-2 shadow-gold-glow hover:brightness-110 transition"
               >
                 <CheckCircle2 className="w-5 h-5" />
-                Mark as Served
+                Mark Served
               </button>
             </motion.div>
           ))}
         </div>
       )}
 
-      {/* Cooking Awareness */}
       {cookingOrders.length > 0 && (
         <div className="glass-panel rounded-3xl p-5 space-y-3">
           <div className="text-xs uppercase tracking-wider text-slate-400 flex items-center gap-2">

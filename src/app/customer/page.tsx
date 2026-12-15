@@ -3,6 +3,7 @@
 import React, { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
+import { QRCodeSVG } from "qrcode.react";
 import {
   Award,
   BedDouble,
@@ -12,10 +13,12 @@ import {
   Download,
   Heart,
   History,
+  Mail,
+  MessageCircle,
   Minus,
+  PartyPopper,
   Plus,
   QrCode,
-  Receipt,
   ShoppingBag,
   Sparkles,
   Star,
@@ -24,6 +27,7 @@ import {
   UtensilsCrossed,
   X,
 } from "lucide-react";
+import LiveSyncBadge from "@/components/LiveSyncBadge";
 import SmartImage from "@/components/SmartImage";
 import { useTapServe } from "@/context/TapServeContext";
 import { ROOM_CODES, TABLE_CODES } from "@/data/tapserveSeed";
@@ -36,6 +40,10 @@ import {
   TapServeOrder,
 } from "@/types/tapserve";
 import { formatINR } from "@/utils/formatters";
+import {
+  buildWhatsAppBillUrl,
+  downloadOrderInvoicePdf,
+} from "@/utils/pdfInvoice";
 import { playLuxuryChime } from "@/utils/tapServeAudio";
 
 const CATEGORIES = [
@@ -50,7 +58,7 @@ const CATEGORIES = [
 const STAGES: { key: OrderStage; label: string }[] = [
   { key: "placed", label: "Placed" },
   { key: "accepted", label: "Accepted" },
-  { key: "preparing", label: "Cooking" },
+  { key: "preparing", label: "Preparing" },
   { key: "ready", label: "Ready" },
   { key: "served", label: "Served" },
 ];
@@ -63,6 +71,7 @@ function CustomerPanelInner() {
     findGuestByContact,
     placeOrder,
     payOrder,
+    sendInvoiceEmail,
     createBooking,
     boostGoogleReview,
   } = useTapServe();
@@ -74,11 +83,7 @@ function CustomerPanelInner() {
     qpRoom ? "room" : "table"
   );
   const [sourceCode, setSourceCode] = useState<string>(
-    qpRoom
-      ? qpRoom.toUpperCase()
-      : qpTable
-      ? qpTable.toUpperCase()
-      : "T1"
+    qpRoom ? qpRoom.toUpperCase() : qpTable ? qpTable.toUpperCase() : "T1"
   );
 
   useEffect(() => {
@@ -110,24 +115,31 @@ function CustomerPanelInner() {
   );
   const [profileModalOpen, setProfileModalOpen] = useState(false);
 
-  // Room/Banquet Booking Tab
+  // Room & Wedding/Banquet Inquiry Calculator (650 Seating / 1000 Floating)
+  const [bookingMode, setBookingMode] = useState<"room" | "banquet">("room");
   const [bookRoomType, setBookRoomType] =
     useState<DirectRoomBooking["roomType"]>("Jharokha@Rani Mahal");
   const [bookCheckIn, setBookCheckIn] = useState("2026-12-18");
   const [bookCheckOut, setBookCheckOut] = useState("2026-12-20");
   const [bookGuests, setBookGuests] = useState(2);
+  const [lawnSeatingMode, setLawnSeatingMode] = useState<
+    "650 Seating" | "1000 Floating Lawn"
+  >("650 Seating");
+  const [banquetPlateTier, setBanquetPlateTier] = useState(2450);
   const [bookNotes, setBookNotes] = useState("");
   const [bookingConfirmedId, setBookingConfirmedId] = useState<string | null>(
     null
   );
 
-  // Active Order / Payment / Receipt / Review Booster
+  // Active Order / Dynamic UPI QR Modal / Invoice Email Toast / Review Booster
   const [activeOrderId, setActiveOrderId] = useState<string | null>(null);
   const [upiModalOrder, setUpiModalOrder] = useState<TapServeOrder | null>(null);
   const [reviewBoosterOpen, setReviewBoosterOpen] = useState(false);
   const [reviewSubmitted, setReviewSubmitted] = useState(false);
+  const [invoiceToast, setInvoiceToast] = useState<string | null>(null);
+  const [sendingEmail, setSendingEmail] = useState(false);
 
-  // Auto-recognize guest whenever mobile or email changes
+  // Auto-recognize guest whenever mobile or email matches CRM
   useEffect(() => {
     const match =
       findGuestByContact(guestMobile) || findGuestByContact(guestEmail);
@@ -202,6 +214,26 @@ function CustomerPanelInner() {
   const gstAmount = Math.round(netBeforeTax * 0.05);
   const grandTotal = netBeforeTax + gstAmount;
 
+  const showInvoiceToast = (msg: string) => {
+    setInvoiceToast(msg);
+    setTimeout(() => setInvoiceToast(null), 5000);
+  };
+
+  const triggerAutoEmailInvoice = async (order: TapServeOrder) => {
+    setSendingEmail(true);
+    const res = await sendInvoiceEmail(order);
+    setSendingEmail(false);
+    if (res.ok) {
+      showInvoiceToast(
+        `✅ Invoice PDF Sent to ${res.toEmail || order.guestEmail || "guest@grandbarso.in"}!`
+      );
+    } else {
+      showInvoiceToast(
+        `Invoice PDF ready to download (Email note: ${res.error || "check API key"}).`
+      );
+    }
+  };
+
   const handleQty = (id: string, delta: number) => {
     setCart((prev) => {
       const next = Math.max(0, (prev[id] || 0) + delta);
@@ -212,6 +244,18 @@ function CustomerPanelInner() {
       }
       return { ...prev, [id]: next };
     });
+  };
+
+  const handleOrderAgain = (order: TapServeOrder) => {
+    const nextCart: Record<string, number> = { ...cart };
+    for (const item of order.items) {
+      const liveItem = state.menu.find((m) => m.id === item.menuItemId);
+      if (liveItem && liveItem.available) {
+        nextCart[item.menuItemId] = (nextCart[item.menuItemId] || 0) + item.qty;
+      }
+    }
+    setCart(nextCart);
+    showInvoiceToast(`Added items from ${order.id} to your tray!`);
   };
 
   const handleReorderFavorite = (dishName: string) => {
@@ -245,7 +289,7 @@ function CustomerPanelInner() {
     setCouponFeedback(`Applied ${match.code} — ${match.description}!`);
   };
 
-  const handlePlaceOrder = (payNow: boolean) => {
+  const handlePlaceOrder = async (openUpiNow: boolean) => {
     if (cartItems.length === 0) return;
     if (!guestName.trim() || !guestMobile.trim()) {
       setProfileModalOpen(true);
@@ -262,7 +306,7 @@ function CustomerPanelInner() {
       couponCode: appliedCouponCode,
       specialNotes: specialNotes.trim() || undefined,
       paymentChannel,
-      payNow,
+      payNow: false,
     });
 
     playLuxuryChime("success", soundEnabled);
@@ -270,27 +314,23 @@ function CustomerPanelInner() {
     setSpecialNotes("");
     setActiveOrderId(res.orderId);
 
-    if (payNow) {
-      const placedObj = {
-        id: res.orderId,
-        sourceType,
-        sourceCode,
-        sourceLabel: sourceType === "table" ? `Table ${sourceCode}` : `Room ${sourceCode}`,
-        guestName: guestName.trim(),
-        guestMobile: guestMobile.trim(),
-        guestEmail: guestEmail.trim(),
-        items: cartItems,
-        subtotal,
-        discountAmount,
-        gstAmount,
-        totalAmount: res.totalAmount,
-        stage: "placed" as const,
-        paymentStatus: "paid" as const,
-        paymentChannel,
-        createdAt: new Date().toISOString(),
-      };
-      setUpiModalOrder(placedObj);
+    if (openUpiNow) {
+      setUpiModalOrder(res.orderObj);
     }
+  };
+
+  const handleSimulateUpiSuccess = async () => {
+    if (!upiModalOrder) return;
+    const paidOrder: TapServeOrder = {
+      ...upiModalOrder,
+      paymentStatus: "paid",
+      paymentChannel: "upi",
+    };
+    payOrder(upiModalOrder.id, "upi");
+    playLuxuryChime("success", soundEnabled);
+    setUpiModalOrder(null);
+    setReviewBoosterOpen(true);
+    await triggerAutoEmailInvoice(paidOrder);
   };
 
   const currentOrdersForSource = useMemo(() => {
@@ -315,40 +355,13 @@ function CustomerPanelInner() {
     );
   }, [recognizedGuest, state.orders]);
 
-  const downloadReceipt = (order: TapServeOrder) => {
-    const lines = [
-      `${state.brand.hotelName} — TapServe Digital Tax Receipt`,
-      `Order ID: ${order.id}`,
-      `Location: ${order.sourceLabel}`,
-      `Guest: ${order.guestName} (${order.guestMobile})`,
-      `-----------------------------------------`,
-      ...order.items.map(
-        (i) => `${i.qty} x ${i.name} = ${formatINR(i.unitPrice * i.qty)}`
-      ),
-      `-----------------------------------------`,
-      `Subtotal: ${formatINR(order.subtotal)}`,
-      `Discount (${order.couponApplied || "None"}): -${formatINR(order.discountAmount)}`,
-      `GST (5%): ${formatINR(order.gstAmount)}`,
-      `Total Payable: ${formatINR(order.totalAmount)}`,
-      `Payment: ${order.paymentStatus.toUpperCase()} (${order.paymentChannel.toUpperCase()})`,
-    ].join("\n");
-
-    const blob = new Blob([lines], { type: "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${order.id}-receipt.txt`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
   const handleBookingSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const rateMap: Record<DirectRoomBooking["roomType"], number> = {
       "Jharokha@Rani Mahal": 22500,
       "Heritage Deluxe Suite": 12500,
       "Family Courtyard Villa": 36000,
-      "Royal Darbar Banquet / Lawn": 185000,
+      "Royal Darbar Banquet / Lawn": 250000,
     };
     const nights = Math.max(
       1,
@@ -358,40 +371,72 @@ function CustomerPanelInner() {
       ) || 1
     );
     const est =
-      bookRoomType === "Royal Darbar Banquet / Lawn"
-        ? rateMap[bookRoomType]
+      bookingMode === "banquet"
+        ? 250000 + bookGuests * banquetPlateTier
         : rateMap[bookRoomType] * nights;
 
     const bk = createBooking({
       guestName: guestName.trim() || "Guest Inquiry",
       guestMobile: guestMobile.trim() || "9829012345",
       guestEmail: guestEmail.trim() || "guest@grandbarso.in",
-      roomType: bookRoomType,
-      roomCode: sourceType === "room" ? sourceCode : "R101",
+      roomType:
+        bookingMode === "banquet"
+          ? "Royal Darbar Banquet / Lawn"
+          : bookRoomType,
+      roomCode:
+        bookingMode === "banquet"
+          ? lawnSeatingMode
+          : sourceType === "room"
+          ? sourceCode
+          : "R101",
       checkInDate: bookCheckIn,
       checkOutDate: bookCheckOut,
       guests: bookGuests,
       estimatedAmount: est,
-      notes: bookNotes.trim() || undefined,
+      notes:
+        bookingMode === "banquet"
+          ? `${lawnSeatingMode} • ${formatINR(banquetPlateTier)}/plate • ${bookNotes}`
+          : bookNotes.trim() || undefined,
     });
     setBookingConfirmedId(bk.id);
     playLuxuryChime("success", soundEnabled);
   };
 
+  const maxLawnCap = lawnSeatingMode === "650 Seating" ? 650 : 1000;
+  const banquetEstimatedQuote = 250000 + bookGuests * banquetPlateTier;
+
   return (
     <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-8 space-y-8">
+      {/* Live Invoice Email Sent Toast */}
+      <AnimatePresence>
+        {invoiceToast && (
+          <motion.div
+            initial={{ opacity: 0, y: -16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -16 }}
+            className="fixed top-20 right-4 z-50 glass-panel border-emerald-400/60 px-4 py-3 rounded-2xl shadow-gold-glow flex items-center gap-2.5 text-xs text-white max-w-md"
+          >
+            <Mail className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span>{invoiceToast}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Top QR Context Banner */}
       <div className="glass-panel rounded-3xl p-5 sm:p-6 shadow-gold-glow flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-cyan-live font-semibold">
-            <QrCode className="w-3.5 h-3.5" />
-            TapServe QR Detected • {state.brand.hotelName}
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.2em] text-cyan-live font-semibold">
+              <QrCode className="w-3.5 h-3.5" />
+              TapServe QR Detected • {state.brand.hotelName}
+            </span>
+            <LiveSyncBadge />
           </div>
           <h1 className="font-serif text-2xl sm:text-4xl text-white">
             {sourceBannerText}
           </h1>
           <p className="text-xs text-slate-300">
-            Zero third-party commission • Real-time kitchen sync • Instant 5% TapServe direct discount
+            Zero commission • Cross-device Realtime Sync • Automated PDF Tax Invoice via Email &amp; WhatsApp
           </p>
         </div>
 
@@ -429,7 +474,7 @@ function CustomerPanelInner() {
           >
             <UserCheck className="w-4 h-4 text-gold" />
             {recognizedGuest
-              ? `${recognizedGuest.name} (${recognizedGuest.tier})`
+              ? `${recognizedGuest.name} (${recognizedGuest.tier === "Platinum" ? "Royal" : recognizedGuest.tier})`
               : guestName
               ? guestName
               : "Guest Login / Loyalty"}
@@ -437,60 +482,75 @@ function CustomerPanelInner() {
         </div>
       </div>
 
-      {/* Returning Guest Recognition Card */}
+      {/* Returning Guest Recognition Card + Order Again */}
       {recognizedGuest ? (
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          className="luxury-white-card rounded-3xl p-5 sm:p-6 grid lg:grid-cols-12 gap-5 items-center"
+          className="luxury-white-card rounded-3xl p-5 sm:p-6 space-y-4"
         >
-          <div className="lg:col-span-5 space-y-1.5">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0C1220] text-[#EAD9A6] text-[10px] font-bold uppercase tracking-wider">
-              <Award className="w-3.5 h-3.5 text-[#C6A65A]" />
-              {recognizedGuest.tier} Tier Digital Loyalty Card
+          <div className="grid lg:grid-cols-12 gap-5 items-center">
+            <div className="lg:col-span-5 space-y-1.5">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0C1220] text-[#EAD9A6] text-[10px] font-bold uppercase tracking-wider">
+                <Award className="w-3.5 h-3.5 text-[#C6A65A]" />
+                {recognizedGuest.tier === "Platinum" ? "Royal" : recognizedGuest.tier} Tier Digital Loyalty Card
+              </div>
+              <h2 className="font-serif text-2xl text-[#0C1220]">
+                Welcome back, {recognizedGuest.name}!
+              </h2>
+              <p className="text-xs text-slate-600">
+                {recognizedGuest.visitCount} Visits •{" "}
+                <strong className="text-[#9b7d39]">
+                  {recognizedGuest.points} Points
+                </strong>{" "}
+                • Lifetime Spend {formatINR(recognizedGuest.totalSpent)}
+              </p>
             </div>
-            <h2 className="font-serif text-2xl text-[#0C1220]">
-              Welcome back, {recognizedGuest.name}!
-            </h2>
-            <p className="text-xs text-slate-600">
-              {recognizedGuest.visitCount} Royal Visits •{" "}
-              <strong className="text-[#9b7d39]">
-                {recognizedGuest.points} Points
-              </strong>{" "}
-              • Lifetime Spend {formatINR(recognizedGuest.totalSpent)}
-            </p>
+
+            <div className="lg:col-span-7 space-y-2.5">
+              <div className="text-xs font-bold text-[#0C1220] flex items-center gap-1.5">
+                <Heart className="w-3.5 h-3.5 text-rose-600 fill-rose-600" />
+                Favorite Dishes (1-Tap Add):
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {recognizedGuest.favoriteDishes.map((fav) => (
+                  <button
+                    key={fav}
+                    type="button"
+                    onClick={() => handleReorderFavorite(fav)}
+                    className="px-3 py-1.5 rounded-full bg-[#0C1220] text-white hover:bg-[#C6A65A] hover:text-[#0C1220] text-xs font-medium transition"
+                  >
+                    + {fav}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
 
-          <div className="lg:col-span-7 space-y-2.5">
-            <div className="text-xs font-bold text-[#0C1220] flex items-center gap-1.5">
-              <Heart className="w-3.5 h-3.5 text-rose-600 fill-rose-600" />
-              Your Previous Favorite Dishes (1-Tap Reorder):
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {recognizedGuest.favoriteDishes.map((fav) => (
-                <button
-                  key={fav}
-                  type="button"
-                  onClick={() => handleReorderFavorite(fav)}
-                  className="px-3 py-1.5 rounded-full bg-[#0C1220] text-white hover:bg-[#C6A65A] hover:text-[#0C1220] text-xs font-medium transition"
-                >
-                  + {fav}
-                </button>
-              ))}
-            </div>
-            {guestOrderHistory.length > 0 && (
-              <div className="text-[11px] text-slate-600 flex items-center gap-1.5 pt-1">
-                <History className="w-3.5 h-3.5 text-[#9b7d39]" />
-                Recent Order: {guestOrderHistory[0].id} ({guestOrderHistory[0].items.map((i) => i.name).join(", ")})
+          {guestOrderHistory.length > 0 && (
+            <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+              <div className="text-xs text-slate-700 flex items-center gap-2">
+                <History className="w-4 h-4 text-[#9b7d39] shrink-0" />
+                <span>
+                  Last Order <strong>{guestOrderHistory[0].id}</strong>:{" "}
+                  {guestOrderHistory[0].items.map((i) => `${i.qty}× ${i.name}`).join(", ")}
+                </span>
               </div>
-            )}
-          </div>
+              <button
+                type="button"
+                onClick={() => handleOrderAgain(guestOrderHistory[0])}
+                className="px-4 py-1.5 rounded-xl bg-[#C6A65A] text-[#0C1220] text-xs font-bold hover:brightness-105 transition"
+              >
+                Order Again (1-Tap)
+              </button>
+            </div>
+          )}
         </motion.div>
       ) : (
         <div className="glass-hud rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
           <span className="text-slate-200 flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-gold" />
-            Returning guest? Enter your mobile or tap a quick demo profile to unlock Loyalty Points &amp; Order History:
+            Returning guest? Enter your mobile/email or test 1-click loyalty recognition:
           </span>
           <div className="flex flex-wrap gap-2">
             <button
@@ -505,13 +565,13 @@ function CustomerPanelInner() {
               onClick={() => loadDemoGuest("9920188342")}
               className="px-3 py-1.5 rounded-lg bg-cyan-live/15 hover:bg-cyan-live hover:text-obsidian border border-cyan-live/40 text-cyan-live font-semibold transition"
             >
-              Demo: Priya Verma (Platinum)
+              Demo: Priya Verma (Royal)
             </button>
           </div>
         </div>
       )}
 
-      {/* Live Order Status Tracker */}
+      {/* Live Order Status Tracker + PDF Download + WhatsApp Share */}
       {trackedOrder && (
         <div className="glass-panel rounded-3xl p-5 sm:p-6 border-gold/45 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -537,22 +597,33 @@ function CustomerPanelInner() {
               {trackedOrder.paymentStatus === "pending" && (
                 <button
                   type="button"
-                  onClick={() => {
-                    payOrder(trackedOrder.id, "upi");
-                    setUpiModalOrder({ ...trackedOrder, paymentStatus: "paid" });
-                  }}
-                  className="px-3.5 py-1.5 rounded-xl bg-gold-gradient text-obsidian font-semibold text-xs"
+                  onClick={() => setUpiModalOrder(trackedOrder)}
+                  className="px-3.5 py-1.5 rounded-xl bg-gold-gradient text-obsidian font-semibold text-xs shadow-gold-glow"
                 >
-                  Pay Now ({formatINR(trackedOrder.totalAmount)})
+                  Pay UPI ({formatINR(trackedOrder.totalAmount)})
                 </button>
               )}
               <button
                 type="button"
-                onClick={() => downloadReceipt(trackedOrder)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-white/15 text-xs text-slate-200 hover:border-gold"
+                onClick={() =>
+                  downloadOrderInvoicePdf(
+                    trackedOrder,
+                    state.brand.hotelName,
+                    state.brand.city
+                  )
+                }
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-gold/40 bg-gold/10 text-xs text-champagne hover:bg-gold/20"
               >
-                <Download className="w-3.5 h-3.5" /> Receipt
+                <Download className="w-3.5 h-3.5" /> Download PDF Invoice
               </button>
+              <a
+                href={buildWhatsAppBillUrl(trackedOrder, state.brand.hotelName)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-emerald-400/40 bg-emerald-500/15 text-xs text-emerald-300 hover:bg-emerald-500/25"
+              >
+                <MessageCircle className="w-3.5 h-3.5" /> Share Bill on WhatsApp
+              </a>
             </div>
           </div>
 
@@ -589,8 +660,8 @@ function CustomerPanelInner() {
         </div>
       )}
 
-      {/* Mode Tabs: Digital Menu vs Direct Room/Banquet Booking */}
-      <div className="flex gap-2">
+      {/* Mode Tabs */}
+      <div className="flex flex-wrap gap-2">
         <button
           type="button"
           onClick={() => setActiveTab("dining")}
@@ -613,7 +684,7 @@ function CustomerPanelInner() {
           }`}
         >
           <BedDouble className="w-4 h-4" />
-          Direct Room &amp; Banquet Booking
+          Room Booking &amp; Wedding / Banquet Estimator
         </button>
       </div>
 
@@ -719,7 +790,7 @@ function CustomerPanelInner() {
                         </div>
                         {state.formula105Enabled && (
                           <div className="text-[10px] font-semibold text-emerald-700">
-                            Direct 105/110 Saving Active
+                            105/110 Smart 5% Discount
                           </div>
                         )}
                       </div>
@@ -778,7 +849,7 @@ function CustomerPanelInner() {
 
             {cartItems.length === 0 ? (
               <p className="text-xs text-slate-400 py-6 text-center border border-dashed border-white/15 rounded-2xl">
-                Add royal dishes to unlock instant coupons &amp; live kitchen tracking.
+                Add royal dishes to unlock instant coupons, UPI QR checkout &amp; automated PDF invoice email.
               </p>
             ) : (
               <div className="space-y-4">
@@ -802,11 +873,10 @@ function CustomerPanelInner() {
                   type="text"
                   value={specialNotes}
                   onChange={(e) => setSpecialNotes(e.target.value)}
-                  placeholder="Special cooking notes (Jain, extra spicy...)"
+                  placeholder="Special cooking notes (Jain, mild spice...)"
                   className="w-full rounded-xl bg-obsidian border border-white/15 px-3 py-2 text-xs text-white"
                 />
 
-                {/* Live Coupon Input */}
                 <div className="space-y-1.5">
                   <div className="flex gap-2">
                     <div className="relative flex-1">
@@ -834,7 +904,6 @@ function CustomerPanelInner() {
                   )}
                 </div>
 
-                {/* Bill Breakdown */}
                 <div className="rounded-2xl bg-obsidian/85 border border-gold/20 p-3.5 space-y-1.5 text-xs">
                   <div className="flex justify-between text-slate-300">
                     <span>Subtotal</span>
@@ -856,11 +925,10 @@ function CustomerPanelInner() {
                   </div>
                 </div>
 
-                {/* Payment Channel */}
                 <div className="grid grid-cols-3 gap-1.5 text-[11px]">
                   {(
                     [
-                      { id: "upi", label: "UPI Pay" },
+                      { id: "upi", label: "UPI QR" },
                       { id: "cash", label: "Cash / Card" },
                       { id: "room-folio", label: "Room Bill" },
                     ] as const
@@ -894,7 +962,7 @@ function CustomerPanelInner() {
                     className="py-3 rounded-xl bg-gold-gradient text-obsidian font-semibold text-xs shadow-gold-glow hover:brightness-110 transition flex items-center justify-center gap-1.5"
                   >
                     <CreditCard className="w-3.5 h-3.5" />
-                    Pay &amp; Order
+                    Pay via UPI QR
                   </button>
                 </div>
               </div>
@@ -902,28 +970,61 @@ function CustomerPanelInner() {
           </div>
         </div>
       ) : (
-        /* Direct Room & Banquet Booking Tab */
+        /* Room Booking & Wedding / Banquet Inquiry Calculator */
         <div className="max-w-3xl mx-auto glass-panel rounded-3xl p-6 sm:p-8 shadow-gold-glow space-y-5">
-          <div>
-            <div className="text-xs uppercase tracking-widest text-gold font-semibold">
-              Zero-Commission Direct Booking
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="text-xs uppercase tracking-widest text-gold font-semibold">
+                Zero-Commission Direct Booking
+              </div>
+              <h2 className="font-serif text-3xl text-white mt-1">
+                Suites &amp; Wedding Lawn Capacity Estimator
+              </h2>
             </div>
-            <h2 className="font-serif text-3xl text-white mt-1">
-              Book Suites or Banquet Lawn Directly
-            </h2>
+
+            <div className="inline-flex p-1 rounded-xl bg-obsidian border border-gold/30">
+              <button
+                type="button"
+                onClick={() => {
+                  setBookingMode("room");
+                  setBookGuests(2);
+                }}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold ${
+                  bookingMode === "room"
+                    ? "bg-gold text-obsidian"
+                    : "text-slate-300"
+                }`}
+              >
+                <BedDouble className="w-3.5 h-3.5 inline mr-1" /> Room Stay
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setBookingMode("banquet");
+                  setBookGuests(450);
+                }}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold ${
+                  bookingMode === "banquet"
+                    ? "bg-gold text-obsidian"
+                    : "text-slate-300"
+                }`}
+              >
+                <PartyPopper className="w-3.5 h-3.5 inline mr-1" /> Wedding / Banquet
+              </button>
+            </div>
           </div>
 
           {bookingConfirmedId && (
             <div className="rounded-2xl bg-emerald-500/20 border border-emerald-400/40 p-4 flex items-center gap-3 text-xs text-emerald-200">
               <CheckCircle2 className="w-5 h-5 shrink-0" />
               <span>
-                Booking Request <strong>{bookingConfirmedId}</strong> sent live to Manager Console!
+                Booking Inquiry <strong>{bookingConfirmedId}</strong> synced live to Manager Panel!
               </span>
             </div>
           )}
 
           <form onSubmit={handleBookingSubmit} className="space-y-4">
-            <div className="grid sm:grid-cols-2 gap-3">
+            <div className="grid sm:grid-cols-3 gap-3">
               <input
                 type="text"
                 required
@@ -940,37 +1041,108 @@ function CustomerPanelInner() {
                 placeholder="Mobile Number"
                 className="rounded-xl bg-obsidian border border-gold/25 px-3.5 py-2.5 text-sm text-white"
               />
-            </div>
-
-            <div className="grid sm:grid-cols-2 gap-3">
-              <select
-                value={bookRoomType}
-                onChange={(e) =>
-                  setBookRoomType(
-                    e.target.value as DirectRoomBooking["roomType"]
-                  )
-                }
-                className="rounded-xl bg-obsidian border border-gold/25 px-3.5 py-2.5 text-xs text-white"
-              >
-                <option value="Jharokha@Rani Mahal">Jharokha@Rani Mahal (₹22,500/nt)</option>
-                <option value="Heritage Deluxe Suite">Heritage Deluxe Suite (₹12,500/nt)</option>
-                <option value="Family Courtyard Villa">Family Courtyard Villa (₹36,000/nt)</option>
-                <option value="Royal Darbar Banquet / Lawn">Royal Darbar Banquet / Lawn (₹1,85,000+)</option>
-              </select>
               <input
-                type="number"
-                min={1}
-                max={350}
-                value={bookGuests}
-                onChange={(e) => setBookGuests(Number(e.target.value))}
-                placeholder="Guests"
-                className="rounded-xl bg-obsidian border border-gold/25 px-3.5 py-2.5 text-xs text-white"
+                type="email"
+                value={guestEmail}
+                onChange={(e) => setGuestEmail(e.target.value)}
+                placeholder="Email for PDF Quote"
+                className="rounded-xl bg-obsidian border border-gold/25 px-3.5 py-2.5 text-sm text-white"
               />
             </div>
 
+            {bookingMode === "room" ? (
+              <div className="grid sm:grid-cols-2 gap-3">
+                <select
+                  value={bookRoomType}
+                  onChange={(e) =>
+                    setBookRoomType(
+                      e.target.value as DirectRoomBooking["roomType"]
+                    )
+                  }
+                  className="rounded-xl bg-obsidian border border-gold/25 px-3.5 py-2.5 text-xs text-white"
+                >
+                  <option value="Jharokha@Rani Mahal">
+                    Jharokha@Rani Mahal (₹22,500/nt)
+                  </option>
+                  <option value="Heritage Deluxe Suite">
+                    Heritage Deluxe Suite (₹12,500/nt)
+                  </option>
+                  <option value="Family Courtyard Villa">
+                    Family Courtyard Villa (₹36,000/nt)
+                  </option>
+                </select>
+                <input
+                  type="number"
+                  min={1}
+                  max={10}
+                  value={bookGuests}
+                  onChange={(e) => setBookGuests(Number(e.target.value))}
+                  placeholder="Guests"
+                  className="rounded-xl bg-obsidian border border-gold/25 px-3.5 py-2.5 text-xs text-white"
+                />
+              </div>
+            ) : (
+              <div className="rounded-2xl bg-obsidian/80 border border-gold/30 p-4 space-y-3">
+                <div className="grid sm:grid-cols-2 gap-2.5">
+                  {(["650 Seating", "1000 Floating Lawn"] as const).map((cap) => (
+                    <button
+                      key={cap}
+                      type="button"
+                      onClick={() => {
+                        setLawnSeatingMode(cap);
+                        setBookGuests(cap === "650 Seating" ? 500 : 850);
+                      }}
+                      className={`p-3 rounded-xl border text-xs font-semibold text-left transition ${
+                        lawnSeatingMode === cap
+                          ? "bg-gold/20 border-gold text-champagne"
+                          : "bg-midnight border-white/10 text-slate-300"
+                      }`}
+                    >
+                      {cap} Capacity Format
+                    </button>
+                  ))}
+                </div>
+                <div className="grid sm:grid-cols-2 gap-3 items-center">
+                  <div>
+                    <label className="block text-xs text-slate-300 mb-1">
+                      Estimated Guests: <strong>{bookGuests}</strong> / {maxLawnCap}
+                    </label>
+                    <input
+                      type="range"
+                      min={100}
+                      max={maxLawnCap}
+                      step={25}
+                      value={Math.min(bookGuests, maxLawnCap)}
+                      onChange={(e) => setBookGuests(Number(e.target.value))}
+                      className="w-full accent-gold"
+                    />
+                  </div>
+                  <select
+                    value={banquetPlateTier}
+                    onChange={(e) => setBanquetPlateTier(Number(e.target.value))}
+                    className="rounded-xl bg-midnight border border-gold/25 px-3 py-2 text-xs text-white"
+                  >
+                    <option value={1850}>Silver Heritage (₹1,850/plate)</option>
+                    <option value={2450}>Gold Maharaja (₹2,450/plate)</option>
+                    <option value={3400}>Royal Platinum (₹3,400/plate)</option>
+                  </select>
+                </div>
+                <div className="flex justify-between items-center pt-2 border-t border-white/10 text-xs">
+                  <span className="text-slate-300">
+                    Lawn Base (₹2,50,000) + Catering
+                  </span>
+                  <strong className="font-serif text-xl text-gold">
+                    {formatINR(banquetEstimatedQuote)}
+                  </strong>
+                </div>
+              </div>
+            )}
+
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs text-slate-400 mb-1">Check-In</label>
+                <label className="block text-xs text-slate-400 mb-1">
+                  Check-In / Event Date
+                </label>
                 <input
                   type="date"
                   value={bookCheckIn}
@@ -979,7 +1151,9 @@ function CustomerPanelInner() {
                 />
               </div>
               <div>
-                <label className="block text-xs text-slate-400 mb-1">Check-Out</label>
+                <label className="block text-xs text-slate-400 mb-1">
+                  Check-Out Date
+                </label>
                 <input
                   type="date"
                   value={bookCheckOut}
@@ -993,7 +1167,7 @@ function CustomerPanelInner() {
               rows={2}
               value={bookNotes}
               onChange={(e) => setBookNotes(e.target.value)}
-              placeholder="Special requests (early check-in, floral welcome, airport pickup)..."
+              placeholder="Special requests (early check-in, floral mandap, airport pickup)..."
               className="w-full rounded-xl bg-obsidian border border-gold/25 px-3.5 py-2.5 text-xs text-white"
             />
 
@@ -1001,7 +1175,7 @@ function CustomerPanelInner() {
               type="submit"
               className="w-full py-3.5 rounded-xl bg-gold-gradient text-obsidian font-semibold text-xs shadow-gold-glow"
             >
-              Submit Zero-Commission Booking Request
+              Submit Direct Inquiry to Manager Panel
             </button>
           </form>
         </div>
@@ -1024,7 +1198,7 @@ function CustomerPanelInner() {
             >
               <div className="flex items-center justify-between border-b border-white/10 pb-3">
                 <h3 className="font-serif text-2xl text-champagne">
-                  Guest Details &amp; Loyalty Lookup
+                  Guest Details &amp; PDF Invoice Email
                 </h3>
                 <button
                   type="button"
@@ -1064,7 +1238,7 @@ function CustomerPanelInner() {
                   type="email"
                   value={guestEmail}
                   onChange={(e) => setGuestEmail(e.target.value)}
-                  placeholder="Email Address"
+                  placeholder="Email for Automated PDF Invoice"
                   className="w-full rounded-xl bg-obsidian border border-gold/30 px-3.5 py-2.5 text-sm text-white"
                 />
                 <input
@@ -1081,14 +1255,14 @@ function CustomerPanelInner() {
                 onClick={() => setProfileModalOpen(false)}
                 className="w-full py-3 rounded-xl bg-gold-gradient text-obsidian font-semibold text-xs shadow-gold-glow"
               >
-                Continue as {guestName || "Royal Guest"}
+                Save &amp; Continue
               </button>
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* UPI Pay Simulation + Google Review Booster */}
+      {/* Dynamic UPI QR Payment Modal */}
       <AnimatePresence>
         {upiModalOrder && (
           <motion.div
@@ -1103,38 +1277,55 @@ function CustomerPanelInner() {
               exit={{ scale: 0.95, opacity: 0 }}
               className="luxury-white-card w-full max-w-md rounded-3xl p-6 space-y-4 text-center"
             >
-              <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />
-              <h3 className="font-serif text-2xl text-[#0C1220]">
-                Payment Confirmed via {upiModalOrder.paymentChannel.toUpperCase()}
-              </h3>
-              <p className="text-xs text-slate-600">
-                Receipt <strong>{upiModalOrder.id}</strong> • Amount{" "}
-                <strong>{formatINR(upiModalOrder.totalAmount)}</strong> settled.
-              </p>
-              <div className="flex gap-2 justify-center">
+              <div className="flex justify-between items-center">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#9b7d39]">
+                  Dynamic UPI QR Checkout
+                </span>
                 <button
                   type="button"
-                  onClick={() => downloadReceipt(upiModalOrder)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-[#0C1220]"
+                  onClick={() => setUpiModalOrder(null)}
+                  className="p-1.5 rounded-full bg-slate-100 text-slate-600"
                 >
-                  <Receipt className="w-3.5 h-3.5" /> Download Receipt
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setUpiModalOrder(null);
-                    setReviewBoosterOpen(true);
-                  }}
-                  className="px-4 py-2 rounded-xl bg-[#0C1220] text-[#EAD9A6] text-xs font-semibold"
-                >
-                  Continue →
+                  <X className="w-4 h-4" />
                 </button>
               </div>
+
+              <div className="font-serif text-2xl font-bold text-[#0C1220]">
+                Pay {formatINR(upiModalOrder.totalAmount)}
+              </div>
+              <p className="text-xs text-slate-600">
+                Scan with GPay, PhonePe, or Paytm for{" "}
+                <strong>{upiModalOrder.sourceLabel}</strong> ({upiModalOrder.id})
+              </p>
+
+              <div className="inline-block p-4 rounded-2xl bg-white border-2 border-[#C6A65A] shadow-md">
+                <QRCodeSVG
+                  value={`upi://pay?pa=grandbarso@okaxis&pn=${encodeURIComponent(
+                    state.brand.hotelName
+                  )}&am=${upiModalOrder.totalAmount}&cu=INR&tn=${upiModalOrder.id}`}
+                  size={170}
+                  bgColor="#FFFFFF"
+                  fgColor="#0C1220"
+                  level="M"
+                />
+              </div>
+
+              <button
+                type="button"
+                disabled={sendingEmail}
+                onClick={handleSimulateUpiSuccess}
+                className="w-full py-3.5 rounded-xl bg-[#0C1220] hover:bg-[#C6A65A] hover:text-[#0C1220] text-white font-semibold text-xs transition"
+              >
+                {sendingEmail
+                  ? "Sending PDF Tax Invoice..."
+                  : "Simulate Instant UPI Payment & Email PDF Invoice"}
+              </button>
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
 
+      {/* Google Review Booster */}
       <AnimatePresence>
         {reviewBoosterOpen && (
           <motion.div
@@ -1155,10 +1346,11 @@ function CustomerPanelInner() {
                 ))}
               </div>
               <h3 className="font-serif text-2xl text-white">
-                Loved {state.brand.hotelName}?
+                Payment Complete! Loved {state.brand.hotelName}?
               </h3>
               <p className="text-xs text-slate-300">
-                Tap below to boost our Google 5-Star Rating &amp; unlock <strong>150 Bonus Loyalty Points</strong> on your next visit!
+                Your PDF Tax Invoice has been dispatched! Tap below to boost our Google 5-Star Rating &amp; earn{" "}
+                <strong>150 Bonus Loyalty Points</strong>.
               </p>
               {reviewSubmitted ? (
                 <div className="text-xs text-emerald-300 font-semibold py-2">

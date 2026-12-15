@@ -3,8 +3,12 @@
 import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { ChefHat, Clock, Flame, CheckCircle2, Volume2 } from "lucide-react";
+import LiveSyncBadge from "@/components/LiveSyncBadge";
 import { useTapServe } from "@/context/TapServeContext";
-import { speakTapServeAlert } from "@/utils/tapServeAudio";
+import {
+  sourceLabelToHindi,
+  speakTapServeAlert,
+} from "@/utils/tapServeAudio";
 
 function formatElapsed(iso: string, nowMs: number): string {
   const diff = Math.max(0, Math.floor((nowMs - new Date(iso).getTime()) / 1000));
@@ -17,27 +21,28 @@ export default function KitchenPage() {
   const {
     state,
     soundEnabled,
+    setSoundEnabled,
     subscribeEvents,
     startPreparingOrder,
     markOrderReady,
   } = useTapServe();
 
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [audioUnlocked, setAudioUnlocked] = useState(false);
 
   useEffect(() => {
     const t = setInterval(() => setNowMs(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
 
-  // Voice + Chime when Manager forwards an order to Kitchen
   useEffect(() => {
     return subscribeEvents((evt) => {
       if (evt.type === "ORDER_STAGE_CHANGED" && evt.stage === "accepted") {
+        const locHindi = sourceLabelToHindi(evt.sourceLabel);
         speakTapServeAlert(
-          evt.message ||
-            `Order forwarded for ${evt.sourceLabel || "Guest"}: ${
-              evt.itemCount || 1
-            } items`,
+          `किचन अलर्ट! ${locHindi} के लिए ${
+            evt.itemCount || 1
+          } आइटम बनाने का नया ऑर्डर आया है।`,
           soundEnabled,
           "kitchen"
         );
@@ -45,7 +50,6 @@ export default function KitchenPage() {
     });
   }, [subscribeEvents, soundEnabled]);
 
-  // Only show Manager-approved orders (accepted, preparing, ready)
   const kdsOrders = state.orders.filter(
     (o) =>
       o.stage === "accepted" || o.stage === "preparing" || o.stage === "ready"
@@ -54,10 +58,13 @@ export default function KitchenPage() {
   return (
     <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-8 space-y-6">
       <div className="glass-panel rounded-3xl p-5 sm:p-6 shadow-gold-glow flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-cyan-live font-semibold mb-1">
-            <ChefHat className="w-4 h-4" />
-            Kitchen Display System (KDS) • Manager-Approved Only
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.2em] text-cyan-live font-semibold">
+              <ChefHat className="w-4 h-4" />
+              Kitchen Display System (KDS)
+            </span>
+            <LiveSyncBadge />
           </div>
           <h1 className="font-serif text-2xl sm:text-3xl text-white">
             Live Culinary Prep Queue ({kdsOrders.length})
@@ -66,16 +73,25 @@ export default function KitchenPage() {
 
         <button
           type="button"
-          onClick={() =>
+          onClick={() => {
+            setSoundEnabled(true);
+            setAudioUnlocked(true);
             speakTapServeAlert(
-              "Order forwarded for Table 3: 2 items",
-              soundEnabled,
+              "किचन वॉयस अलर्ट शुरू हो गया है! टेबल नंबर 3 के लिए नया ऑर्डर आया है।",
+              true,
               "kitchen"
-            )
-          }
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gold-gradient text-obsidian font-semibold text-xs shadow-gold-glow self-start sm:self-auto"
+            );
+          }}
+          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-xs shadow-gold-glow self-start sm:self-auto transition ${
+            audioUnlocked
+              ? "bg-emerald-500/20 border border-emerald-400/50 text-emerald-300"
+              : "bg-gold-gradient text-obsidian"
+          }`}
         >
-          <Volume2 className="w-4 h-4" /> Test KDS Voice Alert
+          <Volume2 className="w-4 h-4" />
+          {audioUnlocked
+            ? "Hindi Voice & Sound Active"
+            : "Enable Voice & Sound Alerts"}
         </button>
       </div>
 

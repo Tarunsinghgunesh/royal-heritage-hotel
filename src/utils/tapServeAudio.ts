@@ -20,7 +20,10 @@ function getAudioContext(): AudioContext | null {
   return sharedAudioCtx;
 }
 
-export function playLuxuryChime(kind: ChimeKind = "manager", enabled = true): void {
+export function playLuxuryChime(
+  kind: ChimeKind = "manager",
+  enabled = true
+): void {
   if (!enabled || typeof window === "undefined") return;
   try {
     const ctx = getAudioContext();
@@ -28,10 +31,10 @@ export function playLuxuryChime(kind: ChimeKind = "manager", enabled = true): vo
 
     const now = ctx.currentTime;
     const notesByKind: Record<ChimeKind, number[]> = {
-      manager: [523.25, 659.25, 783.99], // C5 - E5 - G5
-      kitchen: [587.33, 739.99, 880.0], // D5 - F#5 - A5
-      waiter: [659.25, 783.99, 1046.5], // E5 - G5 - C6
-      success: [523.25, 659.25, 1046.5], // C5 - E5 - C6
+      manager: [523.25, 659.25, 783.99],
+      kitchen: [587.33, 739.99, 880.0],
+      waiter: [659.25, 783.99, 1046.5],
+      success: [523.25, 659.25, 1046.5],
     };
 
     const notes = notesByKind[kind];
@@ -55,6 +58,20 @@ export function playLuxuryChime(kind: ChimeKind = "manager", enabled = true): vo
   }
 }
 
+export function sourceLabelToHindi(label?: string): string {
+  if (!label) return "मेहमान";
+  if (/^table\s+/i.test(label)) {
+    return `टेबल नंबर ${label.replace(/^table\s+/i, "")}`;
+  }
+  if (/^room\s+/i.test(label)) {
+    return `कमरा नंबर ${label.replace(/^room\s+/i, "")}`;
+  }
+  return label;
+}
+
+/**
+ * Speaks Hindi announcements using a preferred Hindi Female voice (hi-IN).
+ */
 export function speakTapServeAlert(
   message: string,
   enabled = true,
@@ -72,29 +89,42 @@ export function speakTapServeAlert(
 
     const speak = () => {
       const voices = synth.getVoices();
-      const preferred =
+      const hindiVoices = voices.filter((v) =>
+        v.lang.toLowerCase().includes("hi")
+      );
+
+      // Prefer known Hindi female voices across Edge, Chrome, Windows, Android, iOS
+      const femaleHindi =
+        hindiVoices.find((v) =>
+          /swara|lekha|kalpana|heera|neerja|google हिन्दी|female|woman/i.test(
+            v.name
+          )
+        ) ||
+        hindiVoices[0] ||
         voices.find((v) =>
-          /en-in|google.*english|samantha|victoria|swara|zira/i.test(
+          /en-in.*(neerja|heera|veena|raveena|female)/i.test(
             `${v.lang} ${v.name}`
           )
-        ) || voices[0];
+        ) ||
+        voices.find((v) => v.lang.toLowerCase().includes("en-in")) ||
+        voices[0];
 
       const utter = new SpeechSynthesisUtterance(message);
-      if (preferred) {
-        utter.voice = preferred;
-        utter.lang = preferred.lang || "en-IN";
+      if (femaleHindi) {
+        utter.voice = femaleHindi;
+        utter.lang = femaleHindi.lang || "hi-IN";
       } else {
-        utter.lang = "en-IN";
+        utter.lang = "hi-IN";
       }
-      utter.rate = 0.98;
-      utter.pitch = 1.05;
-      utter.volume = 0.95;
+      utter.rate = 0.95;
+      utter.pitch = 1.16;
+      utter.volume = 1.0;
       synth.speak(utter);
     };
 
     if (synth.getVoices().length === 0) {
       synth.addEventListener("voiceschanged", speak, { once: true });
-      setTimeout(speak, 120);
+      setTimeout(speak, 150);
     } else {
       speak();
     }

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { HospitalityProvider } from "@/context/HospitalityContext";
@@ -21,9 +21,28 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "The Grand Barso — 3D AI-View Hospitality & TapServe Ecosystem",
+  title: "The Grand Barso — 3D AI-View Hospitality & TapServe PWA",
   description:
-    "Luxury 5-Star Rajasthani Heritage Hotel & TapServe Smart Ordering Web App with 3D AI View, real-time multi-tab sync, voice alerts, and live QR studio.",
+    "Installable PWA for The Grand Barso with Cross-Device Supabase Realtime Sync, 3D AI View, Automated PDF Invoice Emailing, and 5 Live Role Panels.",
+  manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "TapServe Barso",
+  },
+  icons: {
+    icon: [
+      { url: "/icons/icon-192x192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512x512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: "/icons/icon-192x192.png",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0C1220",
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({

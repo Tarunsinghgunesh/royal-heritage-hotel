@@ -2,12 +2,15 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowRight,
   BedDouble,
+  Download,
   IndianRupee,
   LayoutDashboard,
+  Mail,
+  MessageCircle,
   Plus,
   QrCode,
   RotateCcw,
@@ -17,17 +20,28 @@ import {
   UtensilsCrossed,
   Volume2,
 } from "lucide-react";
+import LiveSyncBadge from "@/components/LiveSyncBadge";
 import { useTapServe } from "@/context/TapServeContext";
+import { TapServeOrder } from "@/types/tapserve";
 import { formatINR, formatTimeAgo } from "@/utils/formatters";
-import { speakTapServeAlert } from "@/utils/tapServeAudio";
+import {
+  buildWhatsAppBillUrl,
+  downloadOrderInvoicePdf,
+} from "@/utils/pdfInvoice";
+import {
+  sourceLabelToHindi,
+  speakTapServeAlert,
+} from "@/utils/tapServeAudio";
 
 export default function ManagerPage() {
   const {
     state,
     soundEnabled,
+    setSoundEnabled,
     subscribeEvents,
     approveOrderToKitchen,
     payOrder,
+    sendInvoiceEmail,
     approveBooking,
     addCoupon,
     toggleCoupon,
@@ -44,25 +58,56 @@ export default function ManagerPage() {
   const [newMin, setNewMin] = useState(500);
   const [newDesc, setNewDesc] = useState("");
   const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>({});
+  const [audioUnlocked, setAudioUnlocked] = useState(false);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
 
-  // Real-time voice alerts when orders/bookings arrive from Customer tab
   useEffect(() => {
     return subscribeEvents((evt) => {
       if (evt.type === "NEW_ORDER") {
+        const locHindi = sourceLabelToHindi(evt.sourceLabel);
         speakTapServeAlert(
-          evt.message || `New order received from ${evt.sourceLabel || "Guest"}`,
+          `नया ऑर्डर आया है! ${locHindi} से ${
+            evt.itemCount || 1
+          } आइटम का नया ऑर्डर मिला है।`,
           soundEnabled,
           "manager"
         );
       } else if (evt.type === "NEW_BOOKING") {
         speakTapServeAlert(
-          "New room booking request",
+          "रिसेप्शन अलर्ट! नई रूम या बैंक्वेट बुकिंग की रिक्वेस्ट आई है।",
           soundEnabled,
           "manager"
         );
       }
     });
   }, [subscribeEvents, soundEnabled]);
+
+  const showToast = (msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(null), 4500);
+  };
+
+  const handleMarkPaidAndEmail = async (order: TapServeOrder) => {
+    payOrder(order.id, "upi");
+    const paidObj: TapServeOrder = {
+      ...order,
+      paymentStatus: "paid",
+      paymentChannel: "upi",
+    };
+    const res = await sendInvoiceEmail(paidObj);
+    if (res.ok) {
+      showToast(`✅ Invoice PDF Sent to ${res.toEmail || order.guestEmail}!`);
+    }
+  };
+
+  const handleResendInvoice = async (order: TapServeOrder) => {
+    const res = await sendInvoiceEmail(order);
+    if (res.ok) {
+      showToast(`✅ Invoice PDF Sent to ${res.toEmail || order.guestEmail}!`);
+    } else {
+      showToast(`Error: ${res.error || "Could not send email"}`);
+    }
+  };
 
   const incomingOrders = state.orders.filter((o) => o.stage === "placed");
   const activeOrders = state.orders.filter((o) => o.stage !== "placed");
@@ -107,47 +152,75 @@ export default function ManagerPage() {
 
   return (
     <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-8 space-y-8">
+      <AnimatePresence>
+        {toastMsg && (
+          <motion.div
+            initial={{ opacity: 0, y: -14 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -14 }}
+            className="fixed top-20 right-4 z-50 glass-panel border-emerald-400/60 px-4 py-3 rounded-2xl shadow-gold-glow flex items-center gap-2 text-xs text-white max-w-md"
+          >
+            <Mail className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span>{toastMsg}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Header */}
       <div className="glass-panel rounded-3xl p-5 sm:p-6 shadow-gold-glow flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-          <div className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-cyan-live font-semibold mb-1">
-            <LayoutDashboard className="w-3.5 h-3.5" />
-            Manager Operations Console • Real-Time Sync
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.2em] text-cyan-live font-semibold">
+              <LayoutDashboard className="w-3.5 h-3.5" />
+              Manager Operations Console
+            </span>
+            <LiveSyncBadge />
           </div>
           <h1 className="font-serif text-2xl sm:text-3xl text-white">
             {state.brand.hotelName} — Live Manager Panel
           </h1>
-          <p className="text-xs text-slate-300 mt-1">
-            Approve incoming orders to Kitchen KDS, manage Coupons &amp; 105/110 Pricing, and monitor Guest CRM.
+          <p className="text-xs text-slate-300">
+            Approve incoming phone orders to Kitchen KDS, issue automated PDF invoices, and manage Coupons &amp; Guest CRM.
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2.5">
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={() =>
+            onClick={() => {
+              setSoundEnabled(true);
+              setAudioUnlocked(true);
               speakTapServeAlert(
-                "New order received from Table 3",
-                soundEnabled,
+                "वॉयस अलर्ट शुरू हो गया है! टेबल नंबर 3 से नया ऑर्डर आया है।",
+                true,
                 "manager"
-              )
-            }
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gold-gradient text-obsidian font-semibold text-xs shadow-gold-glow"
+              );
+            }}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-semibold text-xs shadow-gold-glow transition ${
+              audioUnlocked
+                ? "bg-emerald-500/20 border border-emerald-400/50 text-emerald-300"
+                : "bg-gold-gradient text-obsidian"
+            }`}
           >
-            <Volume2 className="w-4 h-4" /> Test Voice Alert
+            <Volume2 className="w-4 h-4" />
+            {audioUnlocked
+              ? "Voice & Sound Alerts Active"
+              : "Enable Voice & Sound Alerts"}
           </button>
+
           <Link
             href="/qr-codes"
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-gold/40 bg-gold/10 text-champagne text-xs font-semibold"
           >
             <QrCode className="w-4 h-4 text-gold" /> QR Studio
           </Link>
+
           <button
             type="button"
-            onClick={resetDemo}
+            onClick={() => resetDemo()}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs font-semibold"
           >
-            <RotateCcw className="w-3.5 h-3.5" /> Reset Demo
+            <RotateCcw className="w-3.5 h-3.5" /> Reset Demo Data
           </button>
         </div>
       </div>
@@ -195,25 +268,22 @@ export default function ManagerPage() {
             {state.guests.length} Profiles
           </div>
           <div className="text-[11px] text-emerald-700 font-medium mt-0.5">
-            {state.bookings.length} Direct Room Booking(s)
+            {state.bookings.length} Direct Booking(s)
           </div>
         </div>
       </div>
 
       {/* Incoming Orders + Room Bookings */}
       <div className="grid lg:grid-cols-12 gap-6">
-        {/* Incoming Orders Queue */}
         <div className="lg:col-span-7 glass-panel rounded-3xl p-5 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="font-serif text-xl text-champagne flex items-center gap-2">
-              <UtensilsCrossed className="w-5 h-5 text-gold" />
-              Incoming Orders Queue ({incomingOrders.length} Waiting Approval)
-            </h2>
-          </div>
+          <h2 className="font-serif text-xl text-champagne flex items-center gap-2">
+            <UtensilsCrossed className="w-5 h-5 text-gold" />
+            Incoming Orders Queue ({incomingOrders.length} Waiting Approval)
+          </h2>
 
           {incomingOrders.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-white/15 p-6 text-center text-xs text-slate-400">
-              No unapproved orders right now. Place an order on <strong>/customer</strong> to see it arrive live!
+              No unapproved orders right now. Scan a QR code on your phone to test live cross-device sync!
             </div>
           ) : (
             <div className="space-y-3">
@@ -257,7 +327,7 @@ export default function ManagerPage() {
                       onClick={() => approveOrderToKitchen(o.id)}
                       className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gold-gradient text-obsidian font-semibold text-xs shadow-gold-glow hover:brightness-110"
                     >
-                      Approve &amp; Forward to Kitchen
+                      Approve &amp; Send to Kitchen
                       <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                   </div>
@@ -266,12 +336,12 @@ export default function ManagerPage() {
             </div>
           )}
 
-          {/* Active & Historical Orders Payment Control */}
+          {/* Active & Paid Orders with PDF Invoice & WhatsApp Controls */}
           <div className="pt-3 border-t border-white/10 space-y-2">
             <div className="text-xs uppercase tracking-wider text-slate-400">
-              All Kitchen &amp; Served Orders ({activeOrders.length})
+              All Approved &amp; Paid Orders ({activeOrders.length})
             </div>
-            <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+            <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
               {activeOrders.map((o) => (
                 <div
                   key={o.id}
@@ -283,22 +353,50 @@ export default function ManagerPage() {
                     <span className="text-white">{o.guestName}</span>
                     <div className="text-[11px] text-slate-400">
                       Stage: <strong className="text-cyan-live uppercase">{o.stage}</strong> •{" "}
-                      {formatINR(o.totalAmount)}
+                      {formatINR(o.totalAmount)} ({o.paymentStatus.toUpperCase()})
                     </div>
                   </div>
-                  {o.paymentStatus === "pending" ? (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {o.paymentStatus === "pending" && (
+                      <button
+                        type="button"
+                        onClick={() => handleMarkPaidAndEmail(o)}
+                        className="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[11px] font-semibold"
+                      >
+                        Mark Paid + Email PDF
+                      </button>
+                    )}
                     <button
                       type="button"
-                      onClick={() => payOrder(o.id, "upi")}
-                      className="px-3 py-1 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[11px] font-semibold"
+                      onClick={() => handleResendInvoice(o)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gold/15 border border-gold/35 text-champagne text-[11px] font-semibold hover:bg-gold/25"
                     >
-                      Mark Paid (UPI)
+                      <Mail className="w-3 h-3" /> Resend PDF
                     </button>
-                  ) : (
-                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">
-                      PAID
-                    </span>
-                  )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        downloadOrderInvoicePdf(
+                          o,
+                          state.brand.hotelName,
+                          state.brand.city
+                        )
+                      }
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/10 text-slate-200 text-[11px]"
+                      title="Download PDF"
+                    >
+                      <Download className="w-3 h-3" />
+                    </button>
+                    <a
+                      href={buildWhatsAppBillUrl(o, state.brand.hotelName)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 text-[11px]"
+                      title="Share on WhatsApp"
+                    >
+                      <MessageCircle className="w-3 h-3" />
+                    </a>
+                  </div>
                 </div>
               ))}
             </div>
@@ -307,11 +405,10 @@ export default function ManagerPage() {
 
         {/* Direct Room Bookings & Live Coupon Generator */}
         <div className="lg:col-span-5 space-y-6">
-          {/* Room Bookings */}
           <div className="glass-panel rounded-3xl p-5 space-y-3">
             <h2 className="font-serif text-xl text-champagne flex items-center gap-2">
               <BedDouble className="w-5 h-5 text-gold" />
-              Direct Room &amp; Banquet Bookings ({state.bookings.length})
+              Room &amp; Banquet Inquiries ({state.bookings.length})
             </h2>
             <div className="space-y-2.5 max-h-56 overflow-y-auto">
               {state.bookings.map((bk) => (
@@ -353,7 +450,6 @@ export default function ManagerPage() {
             </div>
           </div>
 
-          {/* Live Coupon Code Generator */}
           <div className="glass-panel rounded-3xl p-5 space-y-4">
             <h2 className="font-serif text-xl text-champagne flex items-center gap-2">
               <Tag className="w-5 h-5 text-gold" />
@@ -447,7 +543,6 @@ export default function ManagerPage() {
                       type="button"
                       onClick={() => deleteCoupon(cp.id)}
                       className="p-1 text-rose-400 hover:text-rose-200"
-                      aria-label="Delete coupon"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -523,7 +618,6 @@ export default function ManagerPage() {
           </div>
         </div>
 
-        {/* Guest CRM Directory */}
         <div className="lg:col-span-6 glass-panel rounded-3xl p-5 space-y-4">
           <h2 className="font-serif text-xl text-champagne flex items-center gap-2">
             <Users className="w-5 h-5 text-gold" />
@@ -539,7 +633,7 @@ export default function ManagerPage() {
                   <div className="font-semibold text-white flex items-center gap-2">
                     <span>{g.name}</span>
                     <span className="px-2 py-0.5 rounded-full bg-gold/20 text-champagne text-[10px]">
-                      {g.tier}
+                      {g.tier === "Platinum" ? "Royal" : g.tier}
                     </span>
                   </div>
                   <span className="text-gold font-bold">{g.points} pts</span>

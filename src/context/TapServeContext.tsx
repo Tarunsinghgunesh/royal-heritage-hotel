@@ -9,6 +9,7 @@ import React, {
   useState,
 } from "react";
 import { createTapServeSeedState } from "@/data/tapserveSeed";
+import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabaseClient";
 import {
   CouponCode,
   DirectRoomBooking,
@@ -17,6 +18,8 @@ import {
   PaymentChannel,
   TapServeBrand,
   TapServeEvent,
+  TapServeMenuItem,
+  TapServeOrder,
   TapServeState,
 } from "@/types/tapserve";
 
@@ -25,14 +28,24 @@ const CHANNEL_NAME = "grand_barso_tapserve_sync";
 
 type EventListener = (event: TapServeEvent) => void;
 
+interface InvoiceEmailResult {
+  ok: boolean;
+  mode?: string;
+  toEmail?: string;
+  message?: string;
+  error?: string;
+}
+
 interface TapServeContextValue {
   state: TapServeState;
   hydrated: boolean;
+  syncMode: "supabase-realtime" | "local-sync";
+  lastSyncedAt: number;
   soundEnabled: boolean;
   setSoundEnabled: (v: boolean) => void;
   subscribeEvents: (fn: EventListener) => () => void;
   updateBrand: (brand: TapServeBrand) => void;
-  resetDemo: () => void;
+  resetDemo: () => Promise<void>;
   findGuestByContact: (mobileOrEmail: string) => GuestProfile | null;
   placeOrder: (payload: {
     sourceType: "table" | "room";
@@ -45,12 +58,13 @@ interface TapServeContextValue {
     specialNotes?: string;
     paymentChannel: PaymentChannel;
     payNow?: boolean;
-  }) => { orderId: string; totalAmount: number };
+  }) => { orderId: string; totalAmount: number; orderObj: TapServeOrder };
   approveOrderToKitchen: (orderId: string) => void;
   startPreparingOrder: (orderId: string) => void;
   markOrderReady: (orderId: string) => void;
   markOrderServed: (orderId: string) => void;
   payOrder: (orderId: string, channel: PaymentChannel) => void;
+  sendInvoiceEmail: (order: TapServeOrder) => Promise<InvoiceEmailResult>;
   createBooking: (
     payload: Omit<DirectRoomBooking, "id" | "status" | "createdAt">
   ) => DirectRoomBooking;
@@ -71,15 +85,113 @@ function normalizePhone(raw: string): string {
   return digits.slice(-10);
 }
 
+// Snake_case <-> camelCase mappers for Supabase Postgres rows
+function mapMenuFromDb(row: Record<string, unknown>): TapServeMenuItem {
+  return {
+    id: String(row.id),
+    name: String(row.name),
+    category: row.category as TapServeMenuItem["category"],
+    description: String(row.description || ""),
+    price: Number(row.price || 0),
+    isVeg: Boolean(row.is_veg),
+    isChefSpecial: Boolean(row.is_chef_special),
+    available: row.available !== false,
+    prepTimeMins: Number(row.prep_time_mins || 15),
+    image: String(row.image || ""),
+    aiTag: row.ai_tag ? String(row.ai_tag) : undefined,
+  };
+}
+
+function mapGuestFromDb(row: Record<string, unknown>): GuestProfile {
+  return {
+    id: String(row.id),
+    name: String(row.name),
+    mobile: String(row.mobile),
+    email: String(row.email),
+    tier: (row.tier as GuestProfile["tier"]) || "Silver",
+    points: Number(row.points || 0),
+    visitCount: Number(row.visit_count || 1),
+    favoriteDishes: Array.isArray(row.favorite_dishes)
+      ? (row.favorite_dishes as string[])
+      : [],
+    lastVisit: String(row.last_visit || "Recent"),
+    totalSpent: Number(row.total_spent || 0),
+  };
+}
+
+function mapCouponFromDb(row: Record<string, unknown>): CouponCode {
+  return {
+    id: String(row.id),
+    code: String(row.code),
+    type: (row.type as CouponCode["type"]) || "percent",
+    value: Number(row.value || 0),
+    minOrder: Number(row.min_order || 0),
+    active: Boolean(row.active),
+    description: String(row.description || ""),
+  };
+}
+
+function mapOrderFromDb(row: Record<string, unknown>): TapServeOrder {
+  return {
+    id: String(row.id),
+    sourceType: row.source_type as TapServeOrder["sourceType"],
+    sourceCode: String(row.source_code),
+    sourceLabel: String(row.source_label),
+    guestName: String(row.guest_name),
+    guestMobile: String(row.guest_mobile),
+    guestEmail: String(row.guest_email || ""),
+    items: Array.isArray(row.items) ? (row.items as OrderCartItem[]) : [],
+    subtotal: Number(row.subtotal || 0),
+    discountAmount: Number(row.discount_amount || 0),
+    couponApplied: row.coupon_applied ? String(row.coupon_applied) : undefined,
+    gstAmount: Number(row.gst_amount || 0),
+    totalAmount: Number(row.total_amount || 0),
+    specialNotes: row.special_notes ? String(row.special_notes) : undefined,
+    stage: (row.stage as TapServeOrder["stage"]) || "placed",
+    paymentStatus: (row.payment_status as TapServeOrder["paymentStatus"]) || "pending",
+    paymentChannel: (row.payment_channel as TapServeOrder["paymentChannel"]) || "upi",
+    createdAt: String(row.created_at || new Date().toISOString()),
+    acceptedAt: row.accepted_at ? String(row.accepted_at) : undefined,
+    preparingAt: row.preparing_at ? String(row.preparing_at) : undefined,
+    readyAt: row.ready_at ? String(row.ready_at) : undefined,
+    servedAt: row.served_at ? String(row.served_at) : undefined,
+  };
+}
+
+function mapBookingFromDb(row: Record<string, unknown>): DirectRoomBooking {
+  return {
+    id: String(row.id),
+    guestName: String(row.guest_name),
+    guestMobile: String(row.guest_mobile),
+    guestEmail: String(row.guest_email || ""),
+    roomType: row.room_type as DirectRoomBooking["roomType"],
+    roomCode: String(row.room_code),
+    checkInDate: String(row.check_in_date),
+    checkOutDate: String(row.check_out_date),
+    guests: Number(row.guests || 2),
+    estimatedAmount: Number(row.estimated_amount || 0),
+    notes: row.notes ? String(row.notes) : undefined,
+    status: (row.status as DirectRoomBooking["status"]) || "pending",
+    createdAt: String(row.created_at || new Date().toISOString()),
+  };
+}
+
 export function TapServeProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<TapServeState>(() =>
     createTapServeSeedState()
   );
   const [hydrated, setHydrated] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [lastSyncedAt, setLastSyncedAt] = useState<number>(() => Date.now());
+
+  const syncMode: "supabase-realtime" | "local-sync" = isSupabaseConfigured
+    ? "supabase-realtime"
+    : "local-sync";
 
   const channelRef = useRef<BroadcastChannel | null>(null);
   const listenersRef = useRef<Set<EventListener>>(new Set());
+  const prevOrdersRef = useRef<Map<string, TapServeOrder["stage"]>>(new Map());
+  const prevBookingIdsRef = useRef<Set<string>>(new Set());
 
   const emitEvent = useCallback((evt: TapServeEvent) => {
     listenersRef.current.forEach((fn) => {
@@ -111,7 +223,202 @@ export function TapServeProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  // Load initial state + wire BroadcastChannel & storage sync
+  // Push seed rows into Supabase if empty
+  const seedSupabaseTables = useCallback(async (seed: TapServeState) => {
+    const sb = getSupabaseClient();
+    if (!sb) return;
+    try {
+      await sb.from("menu_items").upsert(
+        seed.menu.map((m) => ({
+          id: m.id,
+          name: m.name,
+          category: m.category,
+          description: m.description,
+          price: m.price,
+          is_veg: m.isVeg,
+          is_chef_special: Boolean(m.isChefSpecial),
+          available: m.available,
+          prep_time_mins: m.prepTimeMins,
+          image: m.image,
+          ai_tag: m.aiTag || null,
+        }))
+      );
+      await sb.from("guests").upsert(
+        seed.guests.map((g) => ({
+          id: g.id,
+          name: g.name,
+          mobile: g.mobile,
+          email: g.email,
+          tier: g.tier,
+          points: g.points,
+          visit_count: g.visitCount,
+          favorite_dishes: g.favoriteDishes,
+          last_visit: g.lastVisit,
+          total_spent: g.totalSpent,
+        }))
+      );
+      await sb.from("coupons").upsert(
+        seed.coupons.map((c) => ({
+          id: c.id,
+          code: c.code,
+          type: c.type,
+          value: c.value,
+          min_order: c.minOrder,
+          active: c.active,
+          description: c.description,
+        }))
+      );
+      await sb.from("orders").upsert(
+        seed.orders.map((o) => ({
+          id: o.id,
+          source_type: o.sourceType,
+          source_code: o.sourceCode,
+          source_label: o.sourceLabel,
+          guest_name: o.guestName,
+          guest_mobile: o.guestMobile,
+          guest_email: o.guestEmail,
+          items: o.items,
+          subtotal: o.subtotal,
+          discount_amount: o.discountAmount,
+          coupon_applied: o.couponApplied || null,
+          gst_amount: o.gstAmount,
+          total_amount: o.totalAmount,
+          special_notes: o.specialNotes || null,
+          stage: o.stage,
+          payment_status: o.paymentStatus,
+          payment_channel: o.paymentChannel,
+          created_at: o.createdAt,
+          accepted_at: o.acceptedAt || null,
+          preparing_at: o.preparingAt || null,
+          ready_at: o.readyAt || null,
+          served_at: o.servedAt || null,
+        }))
+      );
+      await sb.from("room_bookings").upsert(
+        seed.bookings.map((b) => ({
+          id: b.id,
+          guest_name: b.guestName,
+          guest_mobile: b.guestMobile,
+          guest_email: b.guestEmail,
+          room_type: b.roomType,
+          room_code: b.roomCode,
+          check_in_date: b.checkInDate,
+          check_out_date: b.checkOutDate,
+          guests: b.guests,
+          estimated_amount: b.estimatedAmount,
+          notes: b.notes || null,
+          status: b.status,
+          created_at: b.createdAt,
+        }))
+      );
+    } catch {
+      // ignore Supabase seeding errors if tables not yet created
+    }
+  }, []);
+
+  // Fetch all 5 Supabase tables & emit cross-device events for new changes
+  const fetchFromSupabase = useCallback(async () => {
+    const sb = getSupabaseClient();
+    if (!sb) return;
+    try {
+      const [mRes, gRes, cRes, oRes, bRes] = await Promise.all([
+        sb.from("menu_items").select("*"),
+        sb.from("guests").select("*"),
+        sb.from("coupons").select("*"),
+        sb.from("orders").select("*").order("created_at", { ascending: false }),
+        sb
+          .from("room_bookings")
+          .select("*")
+          .order("created_at", { ascending: false }),
+      ]);
+
+      if (oRes.error || mRes.error) return;
+
+      // Seed once if Supabase tables are completely empty
+      if (
+        (mRes.data?.length || 0) === 0 &&
+        (oRes.data?.length || 0) === 0
+      ) {
+        const seed = createTapServeSeedState();
+        await seedSupabaseTables(seed);
+        return;
+      }
+
+      const nextOrders = (oRes.data || []).map(mapOrderFromDb);
+      const nextBookings = (bRes.data || []).map(mapBookingFromDb);
+
+      // Detect newly arrived orders or stage changes from other devices
+      if (prevOrdersRef.current.size > 0) {
+        for (const o of nextOrders) {
+          const prevStage = prevOrdersRef.current.get(o.id);
+          if (!prevStage && o.stage === "placed") {
+            const count = o.items.reduce((s, i) => s + i.qty, 0);
+            emitEvent({
+              type: "NEW_ORDER",
+              orderId: o.id,
+              sourceLabel: o.sourceLabel,
+              itemCount: count,
+              message: `New order received from ${o.sourceLabel}`,
+              timestamp: Date.now(),
+            });
+          } else if (prevStage && prevStage !== o.stage) {
+            const count = o.items.reduce((s, i) => s + i.qty, 0);
+            emitEvent({
+              type: "ORDER_STAGE_CHANGED",
+              orderId: o.id,
+              stage: o.stage,
+              sourceLabel: o.sourceLabel,
+              itemCount: count,
+              message:
+                o.stage === "accepted"
+                  ? `Order forwarded for ${o.sourceLabel}: ${count} items`
+                  : o.stage === "ready"
+                  ? `Order for ${o.sourceLabel} is ready to serve!`
+                  : undefined,
+              timestamp: Date.now(),
+            });
+          }
+        }
+        for (const b of nextBookings) {
+          if (!prevBookingIdsRef.current.has(b.id) && b.status === "pending") {
+            emitEvent({
+              type: "NEW_BOOKING",
+              sourceLabel: b.roomType,
+              message: "New room booking request",
+              timestamp: Date.now(),
+            });
+          }
+        }
+      }
+
+      prevOrdersRef.current = new Map(nextOrders.map((o) => [o.id, o.stage]));
+      prevBookingIdsRef.current = new Set(nextBookings.map((b) => b.id));
+
+      setState((prev) => {
+        const merged: TapServeState = {
+          ...prev,
+          menu: mRes.data?.length
+            ? mRes.data.map(mapMenuFromDb)
+            : prev.menu,
+          guests: gRes.data?.length
+            ? gRes.data.map(mapGuestFromDb)
+            : prev.guests,
+          coupons: cRes.data?.length
+            ? cRes.data.map(mapCouponFromDb)
+            : prev.coupons,
+          orders: nextOrders,
+          bookings: nextBookings,
+        };
+        persistState(merged);
+        return merged;
+      });
+      setLastSyncedAt(Date.now());
+    } catch {
+      // ignore transient network errors
+    }
+  }, [emitEvent, persistState, seedSupabaseTables]);
+
+  // Initial load + BroadcastChannel + Supabase Realtime + 3s polling fallback
   useEffect(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -119,12 +426,20 @@ export function TapServeProvider({ children }: { children: React.ReactNode }) {
         const parsed = JSON.parse(raw) as TapServeState;
         if (parsed && parsed.menu && parsed.orders && parsed.coupons) {
           setState(parsed);
+          prevOrdersRef.current = new Map(
+            parsed.orders.map((o) => [o.id, o.stage])
+          );
+          prevBookingIdsRef.current = new Set(
+            parsed.bookings.map((b) => b.id)
+          );
         }
       } else {
-        localStorage.setItem(
-          STORAGE_KEY,
-          JSON.stringify(createTapServeSeedState())
+        const seed = createTapServeSeedState();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
+        prevOrdersRef.current = new Map(
+          seed.orders.map((o) => [o.id, o.stage])
         );
+        prevBookingIdsRef.current = new Set(seed.bookings.map((b) => b.id));
       }
     } catch {
       // ignore
@@ -135,13 +450,13 @@ export function TapServeProvider({ children }: { children: React.ReactNode }) {
       const ch = new BroadcastChannel(CHANNEL_NAME);
       channelRef.current = ch;
       ch.onmessage = (e: MessageEvent<TapServeEvent>) => {
-        // Reload latest state from localStorage on cross-tab event
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           if (raw) {
             const parsed = JSON.parse(raw) as TapServeState;
             if (parsed && parsed.menu && parsed.orders) {
               setState(parsed);
+              setLastSyncedAt(Date.now());
             }
           }
         } catch {
@@ -165,6 +480,7 @@ export function TapServeProvider({ children }: { children: React.ReactNode }) {
           const parsed = JSON.parse(e.newValue) as TapServeState;
           if (parsed && parsed.menu && parsed.orders) {
             setState(parsed);
+            setLastSyncedAt(Date.now());
           }
         } catch {
           // ignore
@@ -173,20 +489,70 @@ export function TapServeProvider({ children }: { children: React.ReactNode }) {
     };
     window.addEventListener("storage", onStorage);
 
+    // Supabase Realtime + 3-second polling fallback
+    let pollTimer: ReturnType<typeof setInterval> | null = null;
+    const sb = getSupabaseClient();
+    const sbChannel = sb
+      ? sb
+          .channel("tapserve_cloud_realtime")
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "orders" },
+            () => fetchFromSupabase()
+          )
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "coupons" },
+            () => fetchFromSupabase()
+          )
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "guests" },
+            () => fetchFromSupabase()
+          )
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "menu_items" },
+            () => fetchFromSupabase()
+          )
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "room_bookings" },
+            () => fetchFromSupabase()
+          )
+          .subscribe()
+      : null;
+
+    if (sb) {
+      fetchFromSupabase();
+      pollTimer = setInterval(() => {
+        fetchFromSupabase();
+      }, 3000);
+    }
+
     return () => {
       window.removeEventListener("storage", onStorage);
       channelRef.current?.close();
       channelRef.current = null;
+      if (pollTimer) clearInterval(pollTimer);
+      if (sb && sbChannel) {
+        sb.removeChannel(sbChannel);
+      }
     };
-  }, []);
+  }, [fetchFromSupabase]);
 
   const commitAndBroadcast = useCallback(
     (updater: (prev: TapServeState) => TapServeState, evt?: TapServeEvent) => {
       setState((prev) => {
         const next = updater(prev);
         persistState(next);
+        prevOrdersRef.current = new Map(
+          next.orders.map((o) => [o.id, o.stage])
+        );
+        prevBookingIdsRef.current = new Set(next.bookings.map((b) => b.id));
         return next;
       });
+      setLastSyncedAt(Date.now());
       if (evt) {
         setTimeout(() => emitEvent(evt), 30);
       } else {
@@ -203,10 +569,22 @@ export function TapServeProvider({ children }: { children: React.ReactNode }) {
     commitAndBroadcast((prev) => ({ ...prev, brand }));
   };
 
-  const resetDemo = () => {
+  const resetDemo = async () => {
     const fresh = createTapServeSeedState();
     persistState(fresh);
     setState(fresh);
+    setLastSyncedAt(Date.now());
+    const sb = getSupabaseClient();
+    if (sb) {
+      try {
+        await sb.from("orders").delete().neq("id", "__none__");
+        await sb.from("room_bookings").delete().neq("id", "__none__");
+        await sb.from("coupons").delete().neq("id", "__none__");
+        await seedSupabaseTables(fresh);
+      } catch {
+        // ignore
+      }
+    }
     emitEvent({ type: "STATE_SYNC", timestamp: Date.now() });
   };
 
@@ -231,6 +609,29 @@ export function TapServeProvider({ children }: { children: React.ReactNode }) {
       );
     },
     [state.guests]
+  );
+
+  const sendInvoiceEmail = useCallback(
+    async (order: TapServeOrder): Promise<InvoiceEmailResult> => {
+      try {
+        const res = await fetch("/api/send-invoice", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            order,
+            hotelName: state.brand.hotelName,
+            city: state.brand.city,
+          }),
+        });
+        return (await res.json()) as InvoiceEmailResult;
+      } catch (err) {
+        return {
+          ok: false,
+          error: err instanceof Error ? err.message : "Network error",
+        };
+      }
+    },
+    [state.brand.hotelName, state.brand.city]
   );
 
   const placeOrder: TapServeContextValue["placeOrder"] = (payload) => {
@@ -267,90 +668,83 @@ export function TapServeProvider({ children }: { children: React.ReactNode }) {
     const totalAmount = netBeforeTax + gstAmount;
     const itemCount = payload.items.reduce((s, i) => s + i.qty, 0);
 
+    const newOrder: TapServeOrder = {
+      id: orderId,
+      sourceType: payload.sourceType,
+      sourceCode: payload.sourceCode,
+      sourceLabel,
+      guestName: payload.guestName,
+      guestMobile: payload.guestMobile,
+      guestEmail: payload.guestEmail,
+      items: payload.items,
+      subtotal,
+      discountAmount,
+      couponApplied: matchedCoupon?.code,
+      gstAmount,
+      totalAmount,
+      specialNotes: payload.specialNotes,
+      stage: "placed",
+      paymentStatus: payload.payNow ? "paid" : "pending",
+      paymentChannel: payload.paymentChannel,
+      createdAt: new Date().toISOString(),
+    };
+
+    const phoneNorm = normalizePhone(payload.guestMobile);
+    const emailNorm = payload.guestEmail.trim().toLowerCase();
+    const existingGuest = state.guests.find(
+      (g) =>
+        (phoneNorm.length >= 8 && normalizePhone(g.mobile) === phoneNorm) ||
+        (emailNorm && g.email.toLowerCase() === emailNorm)
+    );
+    const dishNames = payload.items.map((i) => i.name);
+    const earnedPoints = Math.max(25, Math.round(totalAmount / 20));
+
+    let upsertedGuest: GuestProfile;
+    if (existingGuest) {
+      const newPoints = existingGuest.points + earnedPoints;
+      const newTier: GuestProfile["tier"] =
+        newPoints >= 2500
+          ? "Platinum"
+          : newPoints >= 1000
+          ? "Gold"
+          : "Silver";
+      upsertedGuest = {
+        ...existingGuest,
+        name: payload.guestName || existingGuest.name,
+        points: newPoints,
+        tier: newTier,
+        visitCount: existingGuest.visitCount + 1,
+        totalSpent: existingGuest.totalSpent + totalAmount,
+        lastVisit: "Just now",
+        favoriteDishes: Array.from(
+          new Set([...dishNames, ...existingGuest.favoriteDishes])
+        ).slice(0, 4),
+      };
+    } else {
+      upsertedGuest = {
+        id: `g-${Date.now()}`,
+        name: payload.guestName || "Guest",
+        mobile: payload.guestMobile,
+        email: payload.guestEmail,
+        tier: "Silver",
+        points: earnedPoints + 100,
+        visitCount: 1,
+        favoriteDishes: dishNames.slice(0, 3),
+        lastVisit: "Just now",
+        totalSpent: totalAmount,
+      };
+    }
+
     commitAndBroadcast(
-      (prev) => {
-        const phoneNorm = normalizePhone(payload.guestMobile);
-        const emailNorm = payload.guestEmail.trim().toLowerCase();
-        const existingGuest = prev.guests.find(
-          (g) =>
-            (phoneNorm.length >= 8 && normalizePhone(g.mobile) === phoneNorm) ||
-            (emailNorm && g.email.toLowerCase() === emailNorm)
-        );
-
-        const newOrder = {
-          id: orderId,
-          sourceType: payload.sourceType,
-          sourceCode: payload.sourceCode,
-          sourceLabel,
-          guestName: payload.guestName,
-          guestMobile: payload.guestMobile,
-          guestEmail: payload.guestEmail,
-          items: payload.items,
-          subtotal,
-          discountAmount,
-          couponApplied: matchedCoupon?.code,
-          gstAmount,
-          totalAmount,
-          specialNotes: payload.specialNotes,
-          stage: "placed" as const,
-          paymentStatus: payload.payNow
-            ? ("paid" as const)
-            : ("pending" as const),
-          paymentChannel: payload.paymentChannel,
-          createdAt: new Date().toISOString(),
-        };
-
-        const dishNames = payload.items.map((i) => i.name);
-        const earnedPoints = Math.max(25, Math.round(totalAmount / 20));
-
-        let nextGuests: GuestProfile[];
-        if (existingGuest) {
-          nextGuests = prev.guests.map((g) => {
-            if (g.id !== existingGuest.id) return g;
-            const newPoints = g.points + earnedPoints;
-            const newTier: GuestProfile["tier"] =
-              newPoints >= 2500
-                ? "Platinum"
-                : newPoints >= 1000
-                ? "Gold"
-                : "Silver";
-            return {
-              ...g,
-              name: payload.guestName || g.name,
-              points: newPoints,
-              tier: newTier,
-              visitCount: g.visitCount + 1,
-              totalSpent: g.totalSpent + totalAmount,
-              lastVisit: "Just now",
-              favoriteDishes: Array.from(
-                new Set([...dishNames, ...g.favoriteDishes])
-              ).slice(0, 4),
-            };
-          });
-        } else {
-          nextGuests = [
-            {
-              id: `g-${Date.now()}`,
-              name: payload.guestName || "Guest",
-              mobile: payload.guestMobile,
-              email: payload.guestEmail,
-              tier: "Silver",
-              points: earnedPoints + 100,
-              visitCount: 1,
-              favoriteDishes: dishNames.slice(0, 3),
-              lastVisit: "Just now",
-              totalSpent: totalAmount,
-            },
-            ...prev.guests,
-          ];
-        }
-
-        return {
-          ...prev,
-          orders: [newOrder, ...prev.orders],
-          guests: nextGuests,
-        };
-      },
+      (prev) => ({
+        ...prev,
+        orders: [newOrder, ...prev.orders],
+        guests: existingGuest
+          ? prev.guests.map((g) =>
+              g.id === upsertedGuest.id ? upsertedGuest : g
+            )
+          : [upsertedGuest, ...prev.guests],
+      }),
       {
         type: "NEW_ORDER",
         orderId,
@@ -361,7 +755,47 @@ export function TapServeProvider({ children }: { children: React.ReactNode }) {
       }
     );
 
-    return { orderId, totalAmount };
+    const sb = getSupabaseClient();
+    if (sb) {
+      sb.from("orders")
+        .upsert({
+          id: newOrder.id,
+          source_type: newOrder.sourceType,
+          source_code: newOrder.sourceCode,
+          source_label: newOrder.sourceLabel,
+          guest_name: newOrder.guestName,
+          guest_mobile: newOrder.guestMobile,
+          guest_email: newOrder.guestEmail,
+          items: newOrder.items,
+          subtotal: newOrder.subtotal,
+          discount_amount: newOrder.discountAmount,
+          coupon_applied: newOrder.couponApplied || null,
+          gst_amount: newOrder.gstAmount,
+          total_amount: newOrder.totalAmount,
+          special_notes: newOrder.specialNotes || null,
+          stage: newOrder.stage,
+          payment_status: newOrder.paymentStatus,
+          payment_channel: newOrder.paymentChannel,
+          created_at: newOrder.createdAt,
+        })
+        .then(() => {});
+      sb.from("guests")
+        .upsert({
+          id: upsertedGuest.id,
+          name: upsertedGuest.name,
+          mobile: upsertedGuest.mobile,
+          email: upsertedGuest.email,
+          tier: upsertedGuest.tier,
+          points: upsertedGuest.points,
+          visit_count: upsertedGuest.visitCount,
+          favorite_dishes: upsertedGuest.favoriteDishes,
+          last_visit: upsertedGuest.lastVisit,
+          total_spent: upsertedGuest.totalSpent,
+        })
+        .then(() => {});
+    }
+
+    return { orderId, totalAmount, orderObj: newOrder };
   };
 
   const approveOrderToKitchen = (orderId: string) => {
@@ -369,13 +803,13 @@ export function TapServeProvider({ children }: { children: React.ReactNode }) {
     const count = target
       ? target.items.reduce((s, i) => s + i.qty, 0)
       : 1;
+    const nowIso = new Date().toISOString();
+
     commitAndBroadcast(
       (prev) => ({
         ...prev,
         orders: prev.orders.map((o) =>
-          o.id === orderId
-            ? { ...o, stage: "accepted", acceptedAt: new Date().toISOString() }
-            : o
+          o.id === orderId ? { ...o, stage: "accepted", acceptedAt: nowIso } : o
         ),
       }),
       {
@@ -388,20 +822,25 @@ export function TapServeProvider({ children }: { children: React.ReactNode }) {
         timestamp: Date.now(),
       }
     );
+
+    const sb = getSupabaseClient();
+    if (sb) {
+      sb.from("orders")
+        .update({ stage: "accepted", accepted_at: nowIso })
+        .eq("id", orderId)
+        .then(() => {});
+    }
   };
 
   const startPreparingOrder = (orderId: string) => {
     const target = state.orders.find((o) => o.id === orderId);
+    const nowIso = new Date().toISOString();
     commitAndBroadcast(
       (prev) => ({
         ...prev,
         orders: prev.orders.map((o) =>
           o.id === orderId
-            ? {
-                ...o,
-                stage: "preparing",
-                preparingAt: new Date().toISOString(),
-              }
+            ? { ...o, stage: "preparing", preparingAt: nowIso }
             : o
         ),
       }),
@@ -413,17 +852,24 @@ export function TapServeProvider({ children }: { children: React.ReactNode }) {
         timestamp: Date.now(),
       }
     );
+
+    const sb = getSupabaseClient();
+    if (sb) {
+      sb.from("orders")
+        .update({ stage: "preparing", preparing_at: nowIso })
+        .eq("id", orderId)
+        .then(() => {});
+    }
   };
 
   const markOrderReady = (orderId: string) => {
     const target = state.orders.find((o) => o.id === orderId);
+    const nowIso = new Date().toISOString();
     commitAndBroadcast(
       (prev) => ({
         ...prev,
         orders: prev.orders.map((o) =>
-          o.id === orderId
-            ? { ...o, stage: "ready", readyAt: new Date().toISOString() }
-            : o
+          o.id === orderId ? { ...o, stage: "ready", readyAt: nowIso } : o
         ),
       }),
       {
@@ -431,21 +877,28 @@ export function TapServeProvider({ children }: { children: React.ReactNode }) {
         orderId,
         stage: "ready",
         sourceLabel: target?.sourceLabel || "Guest",
-        message: `Order for ${target?.sourceLabel || "Guest"} is ready to serve!`,
+        message: `${target?.sourceLabel || "Guest"} order is ready to serve!`,
         timestamp: Date.now(),
       }
     );
+
+    const sb = getSupabaseClient();
+    if (sb) {
+      sb.from("orders")
+        .update({ stage: "ready", ready_at: nowIso })
+        .eq("id", orderId)
+        .then(() => {});
+    }
   };
 
   const markOrderServed = (orderId: string) => {
     const target = state.orders.find((o) => o.id === orderId);
+    const nowIso = new Date().toISOString();
     commitAndBroadcast(
       (prev) => ({
         ...prev,
         orders: prev.orders.map((o) =>
-          o.id === orderId
-            ? { ...o, stage: "served", servedAt: new Date().toISOString() }
-            : o
+          o.id === orderId ? { ...o, stage: "served", servedAt: nowIso } : o
         ),
       }),
       {
@@ -456,6 +909,14 @@ export function TapServeProvider({ children }: { children: React.ReactNode }) {
         timestamp: Date.now(),
       }
     );
+
+    const sb = getSupabaseClient();
+    if (sb) {
+      sb.from("orders")
+        .update({ stage: "served", served_at: nowIso })
+        .eq("id", orderId)
+        .then(() => {});
+    }
   };
 
   const payOrder = (orderId: string, channel: PaymentChannel) => {
@@ -474,6 +935,14 @@ export function TapServeProvider({ children }: { children: React.ReactNode }) {
         timestamp: Date.now(),
       }
     );
+
+    const sb = getSupabaseClient();
+    if (sb) {
+      sb.from("orders")
+        .update({ payment_status: "paid", payment_channel: channel })
+        .eq("id", orderId)
+        .then(() => {});
+    }
   };
 
   const createBooking: TapServeContextValue["createBooking"] = (payload) => {
@@ -496,6 +965,28 @@ export function TapServeProvider({ children }: { children: React.ReactNode }) {
         timestamp: Date.now(),
       }
     );
+
+    const sb = getSupabaseClient();
+    if (sb) {
+      sb.from("room_bookings")
+        .upsert({
+          id: newBooking.id,
+          guest_name: newBooking.guestName,
+          guest_mobile: newBooking.guestMobile,
+          guest_email: newBooking.guestEmail,
+          room_type: newBooking.roomType,
+          room_code: newBooking.roomCode,
+          check_in_date: newBooking.checkInDate,
+          check_out_date: newBooking.checkOutDate,
+          guests: newBooking.guests,
+          estimated_amount: newBooking.estimatedAmount,
+          notes: newBooking.notes || null,
+          status: newBooking.status,
+          created_at: newBooking.createdAt,
+        })
+        .then(() => {});
+    }
+
     return newBooking;
   };
 
@@ -512,6 +1003,14 @@ export function TapServeProvider({ children }: { children: React.ReactNode }) {
         timestamp: Date.now(),
       }
     );
+
+    const sb = getSupabaseClient();
+    if (sb) {
+      sb.from("room_bookings")
+        .update({ status: "approved" })
+        .eq("id", bookingId)
+        .then(() => {});
+    }
   };
 
   const addCoupon = (coupon: Omit<CouponCode, "id">) => {
@@ -524,15 +1023,39 @@ export function TapServeProvider({ children }: { children: React.ReactNode }) {
       ...prev,
       coupons: [nextCoupon, ...prev.coupons],
     }));
+
+    const sb = getSupabaseClient();
+    if (sb) {
+      sb.from("coupons")
+        .upsert({
+          id: nextCoupon.id,
+          code: nextCoupon.code,
+          type: nextCoupon.type,
+          value: nextCoupon.value,
+          min_order: nextCoupon.minOrder,
+          active: nextCoupon.active,
+          description: nextCoupon.description,
+        })
+        .then(() => {});
+    }
   };
 
   const toggleCoupon = (couponId: string) => {
+    const target = state.coupons.find((c) => c.id === couponId);
+    const nextActive = target ? !target.active : true;
     commitAndBroadcast((prev) => ({
       ...prev,
       coupons: prev.coupons.map((c) =>
-        c.id === couponId ? { ...c, active: !c.active } : c
+        c.id === couponId ? { ...c, active: nextActive } : c
       ),
     }));
+    const sb = getSupabaseClient();
+    if (sb) {
+      sb.from("coupons")
+        .update({ active: nextActive })
+        .eq("id", couponId)
+        .then(() => {});
+    }
   };
 
   const deleteCoupon = (couponId: string) => {
@@ -540,25 +1063,46 @@ export function TapServeProvider({ children }: { children: React.ReactNode }) {
       ...prev,
       coupons: prev.coupons.filter((c) => c.id !== couponId),
     }));
+    const sb = getSupabaseClient();
+    if (sb) {
+      sb.from("coupons").delete().eq("id", couponId).then(() => {});
+    }
   };
 
   const toggleMenuAvailability = (menuId: string) => {
+    const target = state.menu.find((m) => m.id === menuId);
+    const nextAvail = target ? !target.available : true;
     commitAndBroadcast((prev) => ({
       ...prev,
       menu: prev.menu.map((m) =>
-        m.id === menuId ? { ...m, available: !m.available } : m
+        m.id === menuId ? { ...m, available: nextAvail } : m
       ),
     }));
+    const sb = getSupabaseClient();
+    if (sb) {
+      sb.from("menu_items")
+        .update({ available: nextAvail })
+        .eq("id", menuId)
+        .then(() => {});
+    }
   };
 
   const updateMenuPrice = (menuId: string, newPrice: number) => {
     if (!Number.isFinite(newPrice) || newPrice <= 0) return;
+    const rounded = Math.round(newPrice);
     commitAndBroadcast((prev) => ({
       ...prev,
       menu: prev.menu.map((m) =>
-        m.id === menuId ? { ...m, price: Math.round(newPrice) } : m
+        m.id === menuId ? { ...m, price: rounded } : m
       ),
     }));
+    const sb = getSupabaseClient();
+    if (sb) {
+      sb.from("menu_items")
+        .update({ price: rounded })
+        .eq("id", menuId)
+        .then(() => {});
+    }
   };
 
   const toggleFormula105 = () => {
@@ -580,6 +1124,8 @@ export function TapServeProvider({ children }: { children: React.ReactNode }) {
       value={{
         state,
         hydrated,
+        syncMode,
+        lastSyncedAt,
         soundEnabled,
         setSoundEnabled,
         subscribeEvents,
@@ -592,6 +1138,7 @@ export function TapServeProvider({ children }: { children: React.ReactNode }) {
         markOrderReady,
         markOrderServed,
         payOrder,
+        sendInvoiceEmail,
         createBooking,
         approveBooking,
         addCoupon,
