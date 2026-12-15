@@ -6,14 +6,17 @@ import {
   ArrowRight,
   BedDouble,
   BellRing,
+  CalendarCheck,
   ChefHat,
+  CheckCircle2,
   Compass,
   LayoutDashboard,
+  Percent,
   QrCode,
+  ShieldCheck,
   Smartphone,
   Sparkles,
   TrendingUp,
-  CheckCircle2,
 } from "lucide-react";
 import HeritageHero3D from "@/components/HeritageHero3D";
 import Property3DExplorer from "@/components/Property3DExplorer";
@@ -53,14 +56,14 @@ export default function HomePage() {
     },
     {
       title: "Kitchen KDS",
-      desc: "Dark-mode live prep tickets with running timer & Waiter Hindi voice alerts.",
+      desc: "Dark-mode live prep tickets with running timer & Hindi Female voice alerts.",
       href: "/kitchen",
       icon: ChefHat,
       badge: "Tab 3",
     },
     {
       title: "Waiter Alert App",
-      desc: "Pulsing Ready-to-Serve alerts with 1-tap Mark Served.",
+      desc: "Pulsing Ready-to-Serve alerts with Hindi voice & 1-tap Mark Served.",
       href: "/waiter",
       icon: BellRing,
       badge: "Tab 4",
@@ -86,7 +89,7 @@ export default function HomePage() {
       {/* 1. 60fps WebGL 3D Heritage Palace Hero */}
       <HeritageHero3D />
 
-      {/* 2. Interactive 3D Property Explorer (4 Wings) */}
+      {/* 2. Interactive 3D Tables & Rooms Floor Map + 360° Property Walkthrough */}
       <section
         id="property-3d"
         className="max-w-[1400px] mx-auto px-4 sm:px-6 space-y-6 scroll-mt-24"
@@ -95,13 +98,13 @@ export default function HomePage() {
           <div>
             <div className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.22em] text-gold font-semibold mb-1.5">
               <Compass className="w-3.5 h-3.5" />
-              Interactive 3D Spatial Explorer
+              3D Spatial Tables &amp; Rooms System
             </div>
             <h2 className="font-serif text-3xl sm:text-4xl text-white">
-              Walk Every Wing of {state.brand.hotelName}
+              Interactive 3D Property Explorer — {state.brand.hotelName}
             </h2>
             <p className="text-xs sm:text-sm text-slate-300 mt-1">
-              Heritage Exterior &amp; Domes, 32+ Heritage Rooms, Courtyard Dining &amp; Poolside, and the 650/1000-Guest Wedding Lawn.
+              Click any 3D Table (T1–T15) or Heritage Suite (R101–R104) to inspect live order status &amp; open its TapServe QR, or switch to 360° Walkthrough.
             </p>
           </div>
         </div>
@@ -122,7 +125,7 @@ export default function HomePage() {
                 &ldquo;Aaj Kya Try Karein?&rdquo; — Chef &amp; Stay Suggestions
               </h2>
               <p className="text-xs sm:text-sm text-slate-600 mt-1">
-                Tap any mood below for instant chef specials, veg/non-veg combos, romantic courtyard dining, or Jharokha suite upgrades.
+                Built for Gen-Z &amp; modern luxury guests: visual HD photos, instant upselling, and zero-wait ordering.
               </p>
             </div>
 
@@ -217,7 +220,74 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 4. Live 5-Panel Demo Launcher */}
+      {/* 4. OTA Commission Problem + 105/110 Smart Billing Marketing Strategy (Deck Slides 3, 5, 9) */}
+      <section className="max-w-[1400px] mx-auto px-4 sm:px-6 grid lg:grid-cols-12 gap-6">
+        {/* Why Direct System > OTAs */}
+        <div className="lg:col-span-6 glass-panel rounded-3xl p-6 sm:p-7 space-y-5">
+          <div className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-gold font-semibold">
+            <ShieldCheck className="w-4 h-4" />
+            Direct System vs Third-Party OTAs
+          </div>
+          <h2 className="font-serif text-2xl sm:text-3xl text-white">
+            Save 15–22% Commission &amp; Own Every Guest&rsquo;s Data
+          </h2>
+          <div className="grid sm:grid-cols-2 gap-3 text-xs">
+            {[
+              { name: "Booking.com", issue: "15–22% commission cut on every stay" },
+              { name: "Agoda", issue: "Guest mobile & email locked from hotel" },
+              { name: "Goibibo", issue: "Heavy discounting & listing fee pressure" },
+              { name: "MakeMyTrip", issue: "Even repeat guests pay OTA fees again" },
+            ].map((ota) => (
+              <div
+                key={ota.name}
+                className="rounded-2xl bg-obsidian/80 border border-rose-500/25 p-3.5 space-y-1"
+              >
+                <div className="font-semibold text-rose-300">{ota.name}</div>
+                <div className="text-[11px] text-slate-400">{ota.issue}</div>
+              </div>
+            ))}
+          </div>
+          <div className="rounded-2xl bg-emerald-500/15 border border-emerald-400/40 p-4 text-xs text-emerald-200">
+            <strong>TapServe + BrandBoost Combo:</strong> 0% OTA commission, auto-saved Guest CRM (Name, Mobile, Email, Favorites), and automated 955+ → 1,500+ Google Review growth.
+          </div>
+        </div>
+
+        {/* Exact 105/110 Smart Pricing Psychology */}
+        <div className="lg:col-span-6 glass-panel rounded-3xl p-6 sm:p-7 space-y-5 shadow-gold-glow">
+          <div className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-cyan-live font-semibold">
+            <Percent className="w-4 h-4" />
+            105 / 110 Billing Marketing Strategy
+          </div>
+          <h2 className="font-serif text-2xl sm:text-3xl text-white">
+            Smart Pricing Psychology — Guest Khush, Munafa Poora
+          </h2>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+            <div className="rounded-2xl bg-obsidian/80 border border-white/10 p-3.5">
+              <div className="text-[10px] text-slate-400 uppercase">Base Price</div>
+              <div className="font-serif text-2xl text-white font-bold mt-1">₹100</div>
+            </div>
+            <div className="rounded-2xl bg-obsidian/80 border border-white/10 p-3.5">
+              <div className="text-[10px] text-slate-400 uppercase">Listed Menu</div>
+              <div className="font-serif text-2xl text-slate-300 line-through mt-1">₹110</div>
+            </div>
+            <div className="rounded-2xl bg-gold/15 border border-gold/40 p-3.5">
+              <div className="text-[10px] text-champagne uppercase">5% Direct Off</div>
+              <div className="font-serif text-2xl text-gold font-bold mt-1">-₹5.50</div>
+            </div>
+            <div className="rounded-2xl bg-emerald-500/20 border border-emerald-400/50 p-3.5">
+              <div className="text-[10px] text-emerald-200 uppercase">Guest Pays</div>
+              <div className="font-serif text-2xl text-emerald-300 font-bold mt-1">₹104.50</div>
+            </div>
+          </div>
+
+          <p className="text-xs text-slate-300 leading-relaxed">
+            Customer ko lagta hai instant <strong>5% Direct Discount mila</strong>, aur hotel ko milta hai complete <strong>₹100+ net margin</strong> bina kisi nuksaan ke! Toggleable live inside <Link href="/manager" className="text-gold underline">/manager</Link>.
+          </p>
+        </div>
+      </section>
+
+      {/* 5. Live 5-Panel Demo Launcher */}
       <section className="max-w-[1400px] mx-auto px-4 sm:px-6 space-y-6">
         <div>
           <div className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.22em] text-gold font-semibold mb-1.5">
@@ -228,7 +298,7 @@ export default function HomePage() {
             5 Live Role Panels + QR Studio (Phone ↔ Laptop)
           </h2>
           <p className="text-xs sm:text-sm text-slate-300 mt-1">
-            Scan any QR code on your phone and watch Manager, Kitchen, Waiter, and Founder update in real time.
+            Scan any QR code on your phone and watch Manager, Kitchen, Waiter, and Founder update in real time with Hindi voice alerts.
           </p>
         </div>
 
@@ -268,7 +338,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 5. 32+ Heritage Rooms Showcase */}
+      {/* 6. 32+ Heritage Rooms Showcase */}
       <section className="max-w-[1400px] mx-auto px-4 sm:px-6 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
@@ -327,6 +397,67 @@ export default function HomePage() {
               </div>
             </div>
           ))}
+        </div>
+      </section>
+
+      {/* 7. 7-Day Zero-Risk Trial Roadmap (Slide 10) */}
+      <section className="max-w-[1400px] mx-auto px-4 sm:px-6">
+        <div className="glass-panel rounded-3xl p-6 sm:p-8 shadow-gold-glow space-y-6">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <div className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-gold font-semibold">
+                <CalendarCheck className="w-4 h-4" />
+                7-Day Zero-Risk Live Trial
+              </div>
+              <h2 className="font-serif text-2xl sm:text-3xl text-white mt-1">
+                Live at {state.brand.hotelName} in Just 3 Days
+              </h2>
+            </div>
+            <Link
+              href="/qr-codes"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-gold-gradient text-obsidian font-semibold text-xs shadow-gold-glow self-start"
+            >
+              <QrCode className="w-4 h-4" /> Print Custom NFC/QR Standees
+            </Link>
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {[
+              {
+                step: "Day 1–2",
+                title: "Menu & QR Standee Setup",
+                desc: "Full menu digitization, custom QR/NFC table & room standees, and 4K property reel shoot plan.",
+              },
+              {
+                step: "Day 3",
+                title: "1-Day Staff Training",
+                desc: "Manager, Kitchen KDS, and Waiter team onboarded in 1 session with Hindi voice alerts.",
+              },
+              {
+                step: "Day 4–7",
+                title: "7-Day Live Guest Trial",
+                desc: "Real guest orders, loyalty capture, automated PDF invoices, and Google review booster live.",
+              },
+              {
+                step: "After Day 7",
+                title: "Zero-Risk Guarantee",
+                desc: "Continue only when you see measurable direct orders, reviews, and commission savings.",
+              },
+            ].map((item) => (
+              <div
+                key={item.step}
+                className="rounded-2xl bg-obsidian/80 border border-gold/25 p-4 space-y-1.5"
+              >
+                <span className="inline-block px-2.5 py-0.5 rounded-full bg-gold/20 text-gold text-[10px] font-bold uppercase">
+                  {item.step}
+                </span>
+                <h3 className="font-serif text-lg text-white">{item.title}</h3>
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  {item.desc}
+                </p>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
     </div>

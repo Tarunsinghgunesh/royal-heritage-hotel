@@ -184,16 +184,19 @@ function CustomerPanelInner() {
       .map(([id, qty]) => {
         const item = state.menu.find((m) => m.id === id);
         if (!item) return null;
+        const effectivePrice = state.formula105Enabled
+          ? Math.round(Math.round(item.price * 1.1) * 0.95)
+          : item.price;
         return {
           menuItemId: item.id,
           name: item.name,
           qty,
-          unitPrice: item.price,
+          unitPrice: effectivePrice,
           isVeg: item.isVeg,
         };
       })
       .filter((x): x is OrderCartItem => x !== null);
-  }, [cart, state.menu]);
+  }, [cart, state.menu, state.formula105Enabled]);
 
   const subtotal = cartItems.reduce((s, i) => s + i.unitPrice * i.qty, 0);
 
@@ -731,7 +734,8 @@ function CustomerPanelInner() {
             <div className="grid sm:grid-cols-2 gap-4">
               {filteredMenu.map((item) => {
                 const qty = cart[item.id] || 0;
-                const inflatedMrp = Math.round(item.price * 1.1);
+                const listedMrp = Math.round(item.price * 1.1);
+                const direct105 = Math.round(listedMrp * 0.95);
                 return (
                   <div
                     key={item.id}
@@ -780,17 +784,17 @@ function CustomerPanelInner() {
                       <div>
                         <div className="flex items-baseline gap-2">
                           <span className="font-serif text-lg font-bold text-[#0C1220]">
-                            {formatINR(item.price)}
+                            {formatINR(state.formula105Enabled ? direct105 : item.price)}
                           </span>
                           {state.formula105Enabled && (
                             <span className="text-xs line-through text-slate-400">
-                              {formatINR(inflatedMrp)}
+                              {formatINR(listedMrp)}
                             </span>
                           )}
                         </div>
                         {state.formula105Enabled && (
                           <div className="text-[10px] font-semibold text-emerald-700">
-                            105/110 Smart 5% Discount
+                            5% Direct Offer (105/110)
                           </div>
                         )}
                       </div>

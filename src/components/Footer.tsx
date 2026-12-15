@@ -58,12 +58,13 @@ export default function Footer() {
           </div>
           <div className="space-y-2">
             <div className="text-champagne font-semibold uppercase tracking-wider text-[11px]">
-              Demo Quick Codes
+              TK Web Solutions
             </div>
             <div className="text-slate-300 space-y-1 text-[11px]">
-              <div>Guest Lookup: <strong className="text-gold">9811472019</strong></div>
-              <div>Active Coupon: <strong className="text-emerald-300">BARSO5</strong></div>
-              <div>Welcome Code: <strong className="text-emerald-300">WELCOME10</strong></div>
+              <div>Tarun: <strong className="text-gold">+91 90793 68240</strong></div>
+              <div>Krishna: <strong className="text-champagne">+91 82792 93823</strong></div>
+              <div>Anirudh: <strong className="text-champagne">+91 82090 71700</strong></div>
+              <div>Active Coupons: <strong className="text-emerald-300">BARSO5 / WELCOME10</strong></div>
             </div>
           </div>
         </div>
