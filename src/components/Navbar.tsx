@@ -26,7 +26,7 @@ import WhiteLabelModal from "./WhiteLabelModal";
 
 export default function Navbar() {
   const pathname = usePathname();
-  const { state, soundEnabled, setSoundEnabled } = useTapServe();
+  const { state, syncMode, soundEnabled, setSoundEnabled } = useTapServe();
   const { isIos, isStandalone, showIosGuide, setShowIosGuide, triggerInstall } =
     usePwaInstall();
 
@@ -64,8 +64,13 @@ export default function Navbar() {
               <div className="font-serif text-sm sm:text-lg font-semibold tracking-wide text-white leading-tight">
                 {state.brand.hotelName}
               </div>
-              <div className="text-[10px] uppercase tracking-[0.16em] text-gold font-medium truncate max-w-[140px] sm:max-w-[180px]">
-                TapServe • {state.brand.city}
+              <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.14em] text-gold font-medium truncate max-w-[180px] sm:max-w-[220px]">
+                <span className="inline-flex items-center gap-1 text-emerald-400">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  {syncMode === "supabase-realtime" ? "Cloud" : "Live"}
+                </span>
+                <span>•</span>
+                <span className="truncate">{state.brand.city}</span>
               </div>
             </div>
           </Link>
@@ -129,8 +134,7 @@ export default function Navbar() {
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gold-gradient text-obsidian font-semibold text-xs shadow-gold-glow hover:brightness-110 transition"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span className="hidden md:inline">Install TapServe App</span>
-                <span className="md:hidden">Install</span>
+                <span>Install App</span>
               </button>
             )}
 

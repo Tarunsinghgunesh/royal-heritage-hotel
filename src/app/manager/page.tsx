@@ -204,8 +204,8 @@ export default function ManagerPage() {
           >
             <Volume2 className="w-4 h-4" />
             {audioUnlocked
-              ? "Voice & Sound Alerts Active"
-              : "Enable Voice & Sound Alerts"}
+              ? "Hindi Voice Alerts Active"
+              : "Enable Voice Alerts"}
           </button>
 
           <Link

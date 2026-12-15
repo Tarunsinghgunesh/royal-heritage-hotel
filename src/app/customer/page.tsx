@@ -614,7 +614,7 @@ function CustomerPanelInner() {
                 }
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-gold/40 bg-gold/10 text-xs text-champagne hover:bg-gold/20"
               >
-                <Download className="w-3.5 h-3.5" /> Download PDF Invoice
+                <Download className="w-3.5 h-3.5" /> Download PDF
               </button>
               <a
                 href={buildWhatsAppBillUrl(trackedOrder, state.brand.hotelName)}
@@ -622,7 +622,7 @@ function CustomerPanelInner() {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-emerald-400/40 bg-emerald-500/15 text-xs text-emerald-300 hover:bg-emerald-500/25"
               >
-                <MessageCircle className="w-3.5 h-3.5" /> Share Bill on WhatsApp
+                <MessageCircle className="w-3.5 h-3.5" /> Share on WhatsApp
               </a>
             </div>
           </div>
@@ -1349,7 +1349,7 @@ function CustomerPanelInner() {
                 Payment Complete! Loved {state.brand.hotelName}?
               </h3>
               <p className="text-xs text-slate-300">
-                Your PDF Tax Invoice has been dispatched! Tap below to boost our Google 5-Star Rating &amp; earn{" "}
+                Join <strong>955+ guests (4.4★ Google Rating)</strong>! Your PDF Tax Invoice has been dispatched—tap below to boost our rating &amp; earn{" "}
                 <strong>150 Bonus Loyalty Points</strong>.
               </p>
               {reviewSubmitted ? (

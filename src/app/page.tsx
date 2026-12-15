@@ -2,21 +2,20 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
 import {
   ArrowRight,
   BedDouble,
   BellRing,
   ChefHat,
-  Crown,
+  Compass,
   LayoutDashboard,
   QrCode,
   Smartphone,
   Sparkles,
   TrendingUp,
-  UtensilsCrossed,
   CheckCircle2,
 } from "lucide-react";
+import HeritageHero3D from "@/components/HeritageHero3D";
 import Property3DExplorer from "@/components/Property3DExplorer";
 import SmartImage from "@/components/SmartImage";
 import { useTapServe } from "@/context/TapServeContext";
@@ -54,21 +53,21 @@ export default function HomePage() {
     },
     {
       title: "Kitchen KDS",
-      desc: "Dark-mode live prep tickets with running timer & Waiter voice alerts.",
+      desc: "Dark-mode live prep tickets with running timer & Waiter Hindi voice alerts.",
       href: "/kitchen",
       icon: ChefHat,
       badge: "Tab 3",
     },
     {
       title: "Waiter Alert App",
-      desc: "Pulsing Ready-to-Serve alerts with 1-tap Mark as Served.",
+      desc: "Pulsing Ready-to-Serve alerts with 1-tap Mark Served.",
       href: "/waiter",
       icon: BellRing,
       badge: "Tab 4",
     },
     {
       title: "Founder Dashboard",
-      desc: "Owner revenue, Repeat Guest Rate & Direct vs OTA Savings Calculator.",
+      desc: "Owner revenue, OTA Savings vs Booking.com/MMT & BrandBoost Marketing.",
       href: "/founder",
       icon: TrendingUp,
       badge: "Tab 5",
@@ -84,63 +83,33 @@ export default function HomePage() {
 
   return (
     <div className="space-y-20 pb-20">
-      {/* 1. Luxury Hero + 3D AI Interactive Property Explorer */}
-      <section className="pt-8 sm:pt-12 max-w-[1400px] mx-auto px-4 sm:px-6 space-y-8">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-          <div className="space-y-3 max-w-3xl">
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-hud text-xs text-champagne"
-            >
-              <Crown className="w-3.5 h-3.5 text-gold" />
-              5-Star Rajasthani Heritage Luxury • {state.brand.city}
-            </motion.div>
+      {/* 1. 60fps WebGL 3D Heritage Palace Hero */}
+      <HeritageHero3D />
 
-            <motion.h1
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.06 }}
-              className="font-serif text-4xl sm:text-5xl lg:text-6xl font-semibold text-white leading-[1.08]"
-            >
-              Experience{" "}
-              <span className="gold-shimmer-text">{state.brand.hotelName}</span>{" "}
-              in 3D AI &amp; TapServe
-            </motion.h1>
-
-            <motion.p
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.12 }}
-              className="text-sm sm:text-base text-slate-300 leading-relaxed"
-            >
-              {state.brand.tagline}. Explore our Heritage Exterior, Courtyard Dining, Poolside, Banquet Lawn, and Jharokha@Rani Mahal suites in interactive 3D—then test the live 5-panel TapServe chain synced across browser tabs.
-            </motion.p>
-          </div>
-
-          <div className="flex flex-wrap gap-3 shrink-0">
-            <Link
-              href="/customer?table=T1"
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-gold-gradient text-obsidian font-semibold text-xs shadow-gold-glow hover:brightness-110 transition"
-            >
-              <UtensilsCrossed className="w-4 h-4" />
-              Open Customer QR Demo
-            </Link>
-            <Link
-              href="/qr-codes"
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-full glass-panel text-champagne hover:border-gold text-xs font-semibold transition"
-            >
-              <QrCode className="w-4 h-4 text-gold" />
-              Scan Table / Room QRs
-            </Link>
+      {/* 2. Interactive 3D Property Explorer (4 Wings) */}
+      <section
+        id="property-3d"
+        className="max-w-[1400px] mx-auto px-4 sm:px-6 space-y-6 scroll-mt-24"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.22em] text-gold font-semibold mb-1.5">
+              <Compass className="w-3.5 h-3.5" />
+              Interactive 3D Spatial Explorer
+            </div>
+            <h2 className="font-serif text-3xl sm:text-4xl text-white">
+              Walk Every Wing of {state.brand.hotelName}
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-300 mt-1">
+              Heritage Exterior &amp; Domes, 32+ Heritage Rooms, Courtyard Dining &amp; Poolside, and the 650/1000-Guest Wedding Lawn.
+            </p>
           </div>
         </div>
 
-        {/* Interactive 3D Showcase */}
         <Property3DExplorer />
       </section>
 
-      {/* 2. AI Smart Concierge ("Aaj kya try karein?") */}
+      {/* 3. AI Smart Concierge ("Aaj Kya Try Karein?") */}
       <section className="max-w-[1400px] mx-auto px-4 sm:px-6">
         <div className="luxury-white-card rounded-3xl p-6 sm:p-8 space-y-6">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 pb-5">
@@ -150,10 +119,10 @@ export default function HomePage() {
                 AI Smart Concierge
               </div>
               <h2 className="font-serif text-2xl sm:text-3xl text-[#0C1220]">
-                &ldquo;Aaj kya try karein?&rdquo; — Personalized Picks
+                &ldquo;Aaj Kya Try Karein?&rdquo; — Chef &amp; Stay Suggestions
               </h2>
               <p className="text-xs sm:text-sm text-slate-600 mt-1">
-                Tap any mood below for instant chef specials, veg/non-veg combos, romantic courtyard seating, or suite upgrades.
+                Tap any mood below for instant chef specials, veg/non-veg combos, romantic courtyard dining, or Jharokha suite upgrades.
               </p>
             </div>
 
@@ -166,7 +135,6 @@ export default function HomePage() {
             </Link>
           </div>
 
-          {/* Prompt Pills */}
           <div className="flex flex-wrap gap-2">
             {AI_CONCIERGE_PROMPTS.map((prompt) => {
               const active = prompt.id === activePrompt.id;
@@ -187,7 +155,6 @@ export default function HomePage() {
             })}
           </div>
 
-          {/* AI Answer + Curated Cards */}
           <div className="rounded-2xl bg-[#0C1220] text-white p-4 sm:p-5 flex items-start gap-3">
             <Sparkles className="w-5 h-5 text-[#C6A65A] shrink-0 mt-0.5" />
             <div>
@@ -250,21 +217,19 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 3. Live 5-Tab Demo Chain Launcher */}
+      {/* 4. Live 5-Panel Demo Launcher */}
       <section className="max-w-[1400px] mx-auto px-4 sm:px-6 space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div>
-            <div className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.22em] text-gold font-semibold mb-1.5">
-              <CheckCircle2 className="w-3.5 h-3.5 text-cyan-live" />
-              BroadcastChannel Real-Time Sync
-            </div>
-            <h2 className="font-serif text-3xl sm:text-4xl text-white">
-              Live 5-Panel Ecosystem (Open in Separate Tabs)
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-300 mt-1">
-              Open Customer, Manager, Kitchen, Waiter, and Founder in side-by-side browser tabs to demonstrate instant voice &amp; status sync.
-            </p>
+        <div>
+          <div className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.22em] text-gold font-semibold mb-1.5">
+            <CheckCircle2 className="w-3.5 h-3.5 text-cyan-live" />
+            Supabase Realtime + BroadcastChannel Sync
           </div>
+          <h2 className="font-serif text-3xl sm:text-4xl text-white">
+            5 Live Role Panels + QR Studio (Phone ↔ Laptop)
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-300 mt-1">
+            Scan any QR code on your phone and watch Manager, Kitchen, Waiter, and Founder update in real time.
+          </p>
         </div>
 
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -303,23 +268,23 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 4. Jharokha@Rani Mahal & Royal Suites Showcase */}
+      {/* 5. 32+ Heritage Rooms Showcase */}
       <section className="max-w-[1400px] mx-auto px-4 sm:px-6 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.22em] text-gold font-semibold mb-1.5">
               <BedDouble className="w-3.5 h-3.5" />
-              Rooms R101 – R132
+              32+ Luxury Heritage Rooms (R101–R132)
             </div>
             <h2 className="font-serif text-3xl sm:text-4xl text-white">
-              Jharokha@Rani Mahal &amp; Heritage Suites
+              Jharokha@Rani Mahal &amp; Garden View Suites
             </h2>
           </div>
           <Link
             href="/rooms"
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full glass-panel text-champagne hover:border-gold text-xs font-semibold"
           >
-            View All Rooms (#101–110) <ArrowRight className="w-3.5 h-3.5" />
+            View Rooms Gallery <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
 

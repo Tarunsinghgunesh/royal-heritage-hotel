@@ -80,8 +80,8 @@ export default function WaiterPage() {
         >
           <Volume2 className="w-4 h-4" />
           {audioUnlocked
-            ? "Hindi Voice & Sound Active"
-            : "Enable Voice & Sound Alerts"}
+            ? "Hindi Voice Alerts Active"
+            : "Enable Voice Alerts"}
         </button>
       </div>
 
