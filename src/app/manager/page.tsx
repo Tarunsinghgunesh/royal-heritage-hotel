@@ -7,20 +7,17 @@ import {
   ArrowRight,
   BedDouble,
   Download,
-  IndianRupee,
   LayoutDashboard,
   Mail,
   MessageCircle,
-  Plus,
   QrCode,
   RotateCcw,
-  Tag,
-  Trash2,
   Users,
   UtensilsCrossed,
   Volume2,
 } from "lucide-react";
 import LiveSyncBadge from "@/components/LiveSyncBadge";
+import MenuAndOfferStudio from "@/components/MenuAndOfferStudio";
 import { useTapServe } from "@/context/TapServeContext";
 import { TapServeOrder } from "@/types/tapserve";
 import { formatINR, formatTimeAgo } from "@/utils/formatters";
@@ -29,8 +26,10 @@ import {
   downloadOrderInvoicePdf,
 } from "@/utils/pdfInvoice";
 import {
+  shouldAnnounceOnce,
   sourceLabelToHindi,
   speakTapServeAlert,
+  stopVoiceAlert,
 } from "@/utils/tapServeAudio";
 
 export default function ManagerPage() {
@@ -43,27 +42,17 @@ export default function ManagerPage() {
     payOrder,
     sendInvoiceEmail,
     approveBooking,
-    addCoupon,
-    toggleCoupon,
-    deleteCoupon,
-    toggleMenuAvailability,
-    updateMenuPrice,
-    toggleFormula105,
     resetDemo,
   } = useTapServe();
 
-  const [newCode, setNewCode] = useState("");
-  const [newType, setNewType] = useState<"percent" | "flat">("percent");
-  const [newVal, setNewVal] = useState(15);
-  const [newMin, setNewMin] = useState(500);
-  const [newDesc, setNewDesc] = useState("");
-  const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>({});
   const [audioUnlocked, setAudioUnlocked] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
+  // Announce ONLY for the exact Table/Room that placed the order, ONCE per order, and stop on approval
   useEffect(() => {
     return subscribeEvents((evt) => {
-      if (evt.type === "NEW_ORDER") {
+      if (evt.type === "NEW_ORDER" && evt.orderId) {
+        if (!shouldAnnounceOnce(`manager:${evt.orderId}:placed`)) return;
         const locHindi = sourceLabelToHindi(evt.sourceLabel);
         speakTapServeAlert(
           `नया ऑर्डर आया है! ${locHindi} से ${
@@ -72,7 +61,10 @@ export default function ManagerPage() {
           soundEnabled,
           "manager"
         );
+      } else if (evt.type === "ORDER_STAGE_CHANGED" && evt.stage === "accepted") {
+        stopVoiceAlert();
       } else if (evt.type === "NEW_BOOKING") {
+        if (!shouldAnnounceOnce(`manager:booking:${evt.timestamp}`)) return;
         speakTapServeAlert(
           "रिसेप्शन अलर्ट! नई रूम या बैंक्वेट बुकिंग की रिक्वेस्ट आई है।",
           soundEnabled,
@@ -131,25 +123,6 @@ export default function ManagerPage() {
     .filter((o) => o.sourceType === "room")
     .reduce((s, o) => s + o.totalAmount, 0);
 
-  const handleCreateCoupon = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newCode.trim()) return;
-    addCoupon({
-      code: newCode.trim().toUpperCase(),
-      type: newType,
-      value: Number(newVal) || 10,
-      minOrder: Number(newMin) || 0,
-      active: true,
-      description:
-        newDesc.trim() ||
-        (newType === "percent"
-          ? `${newVal}% Off on TapServe`
-          : `Flat ₹${newVal} Off`),
-    });
-    setNewCode("");
-    setNewDesc("");
-  };
-
   return (
     <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-8 space-y-8">
       <AnimatePresence>
@@ -180,7 +153,7 @@ export default function ManagerPage() {
             {state.brand.hotelName} — Live Manager Panel
           </h1>
           <p className="text-xs text-slate-300">
-            Approve incoming phone orders to Kitchen KDS, issue automated PDF invoices, and manage Coupons &amp; Guest CRM.
+            Exact Table/Room Hindi voice alerts (stops automatically once approved), full Menu/Offer/Coupon CRUD, and PDF invoicing.
           </p>
         </div>
 
@@ -191,7 +164,7 @@ export default function ManagerPage() {
               setSoundEnabled(true);
               setAudioUnlocked(true);
               speakTapServeAlert(
-                "वॉयस अलर्ट शुरू हो गया है! टेबल नंबर 3 से नया ऑर्डर आया है।",
+                "मैनेजर वॉयस अलर्ट शुरू हो गया है! जिस टेबल से ऑर्डर आएगा उसी का अलर्ट बोलेगा।",
                 true,
                 "manager"
               );
@@ -203,9 +176,7 @@ export default function ManagerPage() {
             }`}
           >
             <Volume2 className="w-4 h-4" />
-            {audioUnlocked
-              ? "Hindi Voice Alerts Active"
-              : "Enable Voice Alerts"}
+            {audioUnlocked ? "Hindi Voice Alerts Active" : "Enable Voice Alerts"}
           </button>
 
           <Link
@@ -273,7 +244,7 @@ export default function ManagerPage() {
         </div>
       </div>
 
-      {/* Incoming Orders + Room Bookings */}
+      {/* Incoming Orders + Room Bookings + Guest CRM */}
       <div className="grid lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7 glass-panel rounded-3xl p-5 space-y-4">
           <h2 className="font-serif text-xl text-champagne flex items-center gap-2">
@@ -283,7 +254,7 @@ export default function ManagerPage() {
 
           {incomingOrders.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-white/15 p-6 text-center text-xs text-slate-400">
-              No unapproved orders right now. Scan a QR code on your phone to test live cross-device sync!
+              All incoming orders approved! New QR orders from any Table/Room will appear &amp; announce here once until approved.
             </div>
           ) : (
             <div className="space-y-3">
@@ -336,10 +307,10 @@ export default function ManagerPage() {
             </div>
           )}
 
-          {/* Active & Paid Orders with PDF Invoice & WhatsApp Controls */}
+          {/* Approved & Paid Orders */}
           <div className="pt-3 border-t border-white/10 space-y-2">
             <div className="text-xs uppercase tracking-wider text-slate-400">
-              All Approved &amp; Paid Orders ({activeOrders.length})
+              Approved &amp; Paid Orders ({activeOrders.length})
             </div>
             <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
               {activeOrders.map((o) => (
@@ -403,7 +374,6 @@ export default function ManagerPage() {
           </div>
         </div>
 
-        {/* Direct Room Bookings & Live Coupon Generator */}
         <div className="lg:col-span-5 space-y-6">
           <div className="glass-panel rounded-3xl p-5 space-y-3">
             <h2 className="font-serif text-xl text-champagne flex items-center gap-2">
@@ -450,102 +420,28 @@ export default function ManagerPage() {
             </div>
           </div>
 
-          <div className="glass-panel rounded-3xl p-5 space-y-4">
+          <div className="glass-panel rounded-3xl p-5 space-y-3">
             <h2 className="font-serif text-xl text-champagne flex items-center gap-2">
-              <Tag className="w-5 h-5 text-gold" />
-              Live Coupon Code Generator
+              <Users className="w-5 h-5 text-gold" />
+              Guest CRM Directory ({state.guests.length})
             </h2>
-
-            <form onSubmit={handleCreateCoupon} className="space-y-2.5">
-              <div className="grid grid-cols-3 gap-2">
-                <input
-                  type="text"
-                  required
-                  value={newCode}
-                  onChange={(e) => setNewCode(e.target.value)}
-                  placeholder="CODE (ROYAL15)"
-                  className="rounded-xl bg-obsidian border border-gold/30 px-2.5 py-2 text-xs text-white uppercase"
-                />
-                <select
-                  value={newType}
-                  onChange={(e) =>
-                    setNewType(e.target.value as "percent" | "flat")
-                  }
-                  className="rounded-xl bg-obsidian border border-gold/30 px-2 py-2 text-xs text-white"
-                >
-                  <option value="percent">% Off</option>
-                  <option value="flat">Flat ₹ Off</option>
-                </select>
-                <input
-                  type="number"
-                  min={1}
-                  value={newVal}
-                  onChange={(e) => setNewVal(Number(e.target.value))}
-                  placeholder="Value"
-                  className="rounded-xl bg-obsidian border border-gold/30 px-2.5 py-2 text-xs text-white"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <input
-                  type="number"
-                  min={0}
-                  value={newMin}
-                  onChange={(e) => setNewMin(Number(e.target.value))}
-                  placeholder="Min Order ₹"
-                  className="rounded-xl bg-obsidian border border-gold/30 px-2.5 py-2 text-xs text-white"
-                />
-                <input
-                  type="text"
-                  value={newDesc}
-                  onChange={(e) => setNewDesc(e.target.value)}
-                  placeholder="Description"
-                  className="rounded-xl bg-obsidian border border-gold/30 px-2.5 py-2 text-xs text-white"
-                />
-              </div>
-              <button
-                type="submit"
-                className="w-full py-2.5 rounded-xl bg-gold-gradient text-obsidian font-semibold text-xs flex items-center justify-center gap-1.5"
-              >
-                <Plus className="w-4 h-4" /> Create Live Coupon
-              </button>
-            </form>
-
-            <div className="space-y-2 max-h-48 overflow-y-auto">
-              {state.coupons.map((cp) => (
+            <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
+              {state.guests.map((g) => (
                 <div
-                  key={cp.id}
-                  className="rounded-xl bg-obsidian/80 border border-white/10 px-3 py-2 flex items-center justify-between gap-2 text-xs"
+                  key={g.id}
+                  className="rounded-2xl bg-obsidian/80 border border-white/10 p-3 text-xs space-y-1"
                 >
-                  <div>
-                    <div className="font-mono font-bold text-champagne">
-                      {cp.code} •{" "}
-                      <span className="text-gold">
-                        {cp.type === "percent" ? `${cp.value}% OFF` : `₹${cp.value} OFF`}
+                  <div className="flex items-center justify-between">
+                    <div className="font-semibold text-white flex items-center gap-2">
+                      <span>{g.name}</span>
+                      <span className="px-2 py-0.5 rounded-full bg-gold/20 text-champagne text-[10px]">
+                        {g.tier === "Platinum" ? "Royal" : g.tier}
                       </span>
                     </div>
-                    <div className="text-[10px] text-slate-400">
-                      Min {formatINR(cp.minOrder)} • {cp.description}
-                    </div>
+                    <span className="text-gold font-bold">{g.points} pts</span>
                   </div>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => toggleCoupon(cp.id)}
-                      className={`px-2 py-1 rounded-lg text-[10px] font-bold ${
-                        cp.active
-                          ? "bg-emerald-500/20 text-emerald-300"
-                          : "bg-slate-700 text-slate-300"
-                      }`}
-                    >
-                      {cp.active ? "ACTIVE" : "PAUSED"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => deleteCoupon(cp.id)}
-                      className="p-1 text-rose-400 hover:text-rose-200"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                  <div className="text-[11px] text-slate-400">
+                    {g.mobile} • {g.visitCount} Visits • {formatINR(g.totalSpent)}
                   </div>
                 </div>
               ))}
@@ -554,102 +450,8 @@ export default function ManagerPage() {
         </div>
       </div>
 
-      {/* Menu & Pricing Manager + Guest CRM */}
-      <div className="grid lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-6 glass-panel rounded-3xl p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-serif text-xl text-champagne flex items-center gap-2">
-              <IndianRupee className="w-5 h-5 text-gold" />
-              Menu &amp; 105/110 Pricing Manager
-            </h2>
-            <button
-              type="button"
-              onClick={toggleFormula105}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
-                state.formula105Enabled
-                  ? "bg-emerald-500/20 border-emerald-400/50 text-emerald-300"
-                  : "bg-white/5 border-white/15 text-slate-400"
-              }`}
-            >
-              105/110 Direct Saving: {state.formula105Enabled ? "ON" : "OFF"}
-            </button>
-          </div>
-
-          <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
-            {state.menu.map((item) => (
-              <div
-                key={item.id}
-                className="rounded-xl bg-obsidian/80 border border-white/10 px-3 py-2 flex items-center justify-between gap-2 text-xs"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="font-medium text-white truncate">
-                    {item.name}
-                  </div>
-                  <div className="text-[10px] text-slate-400">{item.category}</div>
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0">
-                  <input
-                    type="number"
-                    value={priceDrafts[item.id] ?? String(item.price)}
-                    onChange={(e) =>
-                      setPriceDrafts((p) => ({ ...p, [item.id]: e.target.value }))
-                    }
-                    onBlur={() => {
-                      const val = Number(priceDrafts[item.id]);
-                      if (val > 0) updateMenuPrice(item.id, val);
-                    }}
-                    className="w-20 rounded-lg bg-midnight border border-gold/25 px-2 py-1 text-xs text-gold font-semibold"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => toggleMenuAvailability(item.id)}
-                    className={`px-2.5 py-1 rounded-lg text-[10px] font-bold ${
-                      item.available
-                        ? "bg-emerald-500/20 text-emerald-300"
-                        : "bg-rose-500/20 text-rose-300"
-                    }`}
-                  >
-                    {item.available ? "In Stock" : "Sold Out"}
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="lg:col-span-6 glass-panel rounded-3xl p-5 space-y-4">
-          <h2 className="font-serif text-xl text-champagne flex items-center gap-2">
-            <Users className="w-5 h-5 text-gold" />
-            Guest CRM &amp; Loyalty Directory ({state.guests.length})
-          </h2>
-          <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
-            {state.guests.map((g) => (
-              <div
-                key={g.id}
-                className="rounded-2xl bg-obsidian/80 border border-white/10 p-3.5 text-xs space-y-1.5"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="font-semibold text-white flex items-center gap-2">
-                    <span>{g.name}</span>
-                    <span className="px-2 py-0.5 rounded-full bg-gold/20 text-champagne text-[10px]">
-                      {g.tier === "Platinum" ? "Royal" : g.tier}
-                    </span>
-                  </div>
-                  <span className="text-gold font-bold">{g.points} pts</span>
-                </div>
-                <div className="text-[11px] text-slate-400">
-                  {g.mobile} • {g.email} • {g.visitCount} Visits • Spent{" "}
-                  <strong className="text-slate-200">{formatINR(g.totalSpent)}</strong>
-                </div>
-                <div className="text-[11px] text-cyan-live truncate">
-                  Favorites: {g.favoriteDishes.join(", ")}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
+      {/* Full Menu, Price, Offer & Coupon Studio */}
+      <MenuAndOfferStudio />
     </div>
   );
 }

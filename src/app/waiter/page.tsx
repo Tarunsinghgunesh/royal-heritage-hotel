@@ -13,6 +13,7 @@ import LiveSyncBadge from "@/components/LiveSyncBadge";
 import { useTapServe } from "@/context/TapServeContext";
 import { formatTimeAgo } from "@/utils/formatters";
 import {
+  shouldAnnounceOnce,
   sourceLabelToHindi,
   speakTapServeAlert,
 } from "@/utils/tapServeAudio";
@@ -30,7 +31,12 @@ export default function WaiterPage() {
 
   useEffect(() => {
     return subscribeEvents((evt) => {
-      if (evt.type === "ORDER_STAGE_CHANGED" && evt.stage === "ready") {
+      if (
+        evt.type === "ORDER_STAGE_CHANGED" &&
+        evt.stage === "ready" &&
+        evt.orderId
+      ) {
+        if (!shouldAnnounceOnce(`waiter:${evt.orderId}:ready`)) return;
         const locHindi = sourceLabelToHindi(evt.sourceLabel);
         speakTapServeAlert(
           `वेटर अलर्ट! ${locHindi} का ऑर्डर सर्व करने के लिए बिल्कुल तैयार है।`,

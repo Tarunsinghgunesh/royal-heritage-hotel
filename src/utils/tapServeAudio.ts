@@ -3,6 +3,7 @@
 export type ChimeKind = "manager" | "kitchen" | "waiter" | "success";
 
 let sharedAudioCtx: AudioContext | null = null;
+const announcedKeys = new Set<string>();
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === "undefined") return null;
@@ -18,6 +19,44 @@ function getAudioContext(): AudioContext | null {
     sharedAudioCtx.resume().catch(() => {});
   }
   return sharedAudioCtx;
+}
+
+export function unlockBrowserAudio(): void {
+  if (typeof window === "undefined") return;
+  try {
+    getAudioContext();
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.getVoices();
+    }
+  } catch {
+    // ignore
+  }
+}
+
+export function stopVoiceAlert(): void {
+  if (typeof window === "undefined") return;
+  try {
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+  } catch {
+    // ignore
+  }
+}
+
+/**
+ * Prevents duplicate announcements across 3s polling / multi-tab events.
+ * Returns true only once per unique key (e.g. "manager:TS-901:placed").
+ */
+export function shouldAnnounceOnce(key: string): boolean {
+  if (announcedKeys.has(key)) return false;
+  announcedKeys.add(key);
+  // Keep memory bounded
+  if (announcedKeys.size > 300) {
+    const first = announcedKeys.values().next().value;
+    if (first) announcedKeys.delete(first);
+  }
+  return true;
 }
 
 export function playLuxuryChime(
@@ -93,7 +132,6 @@ export function speakTapServeAlert(
         v.lang.toLowerCase().includes("hi")
       );
 
-      // Prefer known Hindi female voices across Edge, Chrome, Windows, Android, iOS
       const femaleHindi =
         hindiVoices.find((v) =>
           /swara|lekha|kalpana|heera|neerja|google हिन्दी|female|woman/i.test(

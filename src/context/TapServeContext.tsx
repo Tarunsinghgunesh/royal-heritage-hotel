@@ -10,6 +10,7 @@ import React, {
 } from "react";
 import { createTapServeSeedState } from "@/data/tapserveSeed";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabaseClient";
+import { stopVoiceAlert, unlockBrowserAudio } from "@/utils/tapServeAudio";
 import {
   CouponCode,
   DirectRoomBooking,
@@ -74,6 +75,9 @@ interface TapServeContextValue {
   deleteCoupon: (couponId: string) => void;
   toggleMenuAvailability: (menuId: string) => void;
   updateMenuPrice: (menuId: string, newPrice: number) => void;
+  updateMenuOffer: (menuId: string, offerPercent: number) => void;
+  addMenuItem: (item: Omit<TapServeMenuItem, "id">) => void;
+  deleteMenuItem: (menuId: string) => void;
   toggleFormula105: () => void;
   boostGoogleReview: () => void;
 }
@@ -93,6 +97,7 @@ function mapMenuFromDb(row: Record<string, unknown>): TapServeMenuItem {
     category: row.category as TapServeMenuItem["category"],
     description: String(row.description || ""),
     price: Number(row.price || 0),
+    offerPercent: Number(row.offer_percent || 0),
     isVeg: Boolean(row.is_veg),
     isChefSpecial: Boolean(row.is_chef_special),
     available: row.available !== false,
@@ -530,7 +535,13 @@ export function TapServeProvider({ children }: { children: React.ReactNode }) {
       }, 3000);
     }
 
+    const onUnlock = () => unlockBrowserAudio();
+    window.addEventListener("pointerdown", onUnlock, { once: true });
+    window.addEventListener("keydown", onUnlock, { once: true });
+
     return () => {
+      window.removeEventListener("pointerdown", onUnlock);
+      window.removeEventListener("keydown", onUnlock);
       window.removeEventListener("storage", onStorage);
       channelRef.current?.close();
       channelRef.current = null;
@@ -799,6 +810,7 @@ export function TapServeProvider({ children }: { children: React.ReactNode }) {
   };
 
   const approveOrderToKitchen = (orderId: string) => {
+    stopVoiceAlert();
     const target = state.orders.find((o) => o.id === orderId);
     const count = target
       ? target.items.reduce((s, i) => s + i.qty, 0)
@@ -1105,6 +1117,63 @@ export function TapServeProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const updateMenuOffer = (menuId: string, offerPercent: number) => {
+    const clamped = Math.max(0, Math.min(80, Math.round(offerPercent || 0)));
+    commitAndBroadcast((prev) => ({
+      ...prev,
+      menu: prev.menu.map((m) =>
+        m.id === menuId ? { ...m, offerPercent: clamped } : m
+      ),
+    }));
+    const sb = getSupabaseClient();
+    if (sb) {
+      sb.from("menu_items")
+        .update({ offer_percent: clamped })
+        .eq("id", menuId)
+        .then(() => {});
+    }
+  };
+
+  const addMenuItem = (item: Omit<TapServeMenuItem, "id">) => {
+    const newItem: TapServeMenuItem = {
+      ...item,
+      id: `ts-${Date.now()}`,
+    };
+    commitAndBroadcast((prev) => ({
+      ...prev,
+      menu: [newItem, ...prev.menu],
+    }));
+    const sb = getSupabaseClient();
+    if (sb) {
+      sb.from("menu_items")
+        .upsert({
+          id: newItem.id,
+          name: newItem.name,
+          category: newItem.category,
+          description: newItem.description,
+          price: newItem.price,
+          is_veg: newItem.isVeg,
+          is_chef_special: Boolean(newItem.isChefSpecial),
+          available: newItem.available,
+          prep_time_mins: newItem.prepTimeMins,
+          image: newItem.image,
+          ai_tag: newItem.aiTag || null,
+        })
+        .then(() => {});
+    }
+  };
+
+  const deleteMenuItem = (menuId: string) => {
+    commitAndBroadcast((prev) => ({
+      ...prev,
+      menu: prev.menu.filter((m) => m.id !== menuId),
+    }));
+    const sb = getSupabaseClient();
+    if (sb) {
+      sb.from("menu_items").delete().eq("id", menuId).then(() => {});
+    }
+  };
+
   const toggleFormula105 = () => {
     commitAndBroadcast((prev) => ({
       ...prev,
@@ -1146,6 +1215,9 @@ export function TapServeProvider({ children }: { children: React.ReactNode }) {
         deleteCoupon,
         toggleMenuAvailability,
         updateMenuPrice,
+        updateMenuOffer,
+        addMenuItem,
+        deleteMenuItem,
         toggleFormula105,
         boostGoogleReview,
       }}

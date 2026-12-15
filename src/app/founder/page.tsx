@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Award,
@@ -12,19 +12,51 @@ import {
   Repeat,
   RotateCcw,
   Star,
+  Tag,
   TrendingUp,
   UtensilsCrossed,
   Video,
   Target,
+  Volume2,
 } from "lucide-react";
 import LiveSyncBadge from "@/components/LiveSyncBadge";
+import MenuAndOfferStudio from "@/components/MenuAndOfferStudio";
 import { useTapServe } from "@/context/TapServeContext";
 import { formatINR } from "@/utils/formatters";
+import {
+  shouldAnnounceOnce,
+  sourceLabelToHindi,
+  speakTapServeAlert,
+  stopVoiceAlert,
+} from "@/utils/tapServeAudio";
 
 export default function FounderPage() {
-  const { state, resetDemo } = useTapServe();
-  const [activeTab, setActiveTab] = useState<"revenue" | "brandboost">("revenue");
+  const { state, soundEnabled, setSoundEnabled, subscribeEvents, resetDemo } =
+    useTapServe();
+  const [activeTab, setActiveTab] = useState<
+    "revenue" | "menu-offers" | "brandboost"
+  >("revenue");
   const [monthlyDirectVolume, setMonthlyDirectVolume] = useState(1500000);
+  const [audioUnlocked, setAudioUnlocked] = useState(false);
+
+  // Founder also receives clean live Hindi voice alerts when orders arrive, and stops on approval
+  useEffect(() => {
+    return subscribeEvents((evt) => {
+      if (evt.type === "NEW_ORDER" && evt.orderId) {
+        if (!shouldAnnounceOnce(`founder:${evt.orderId}:placed`)) return;
+        const locHindi = sourceLabelToHindi(evt.sourceLabel);
+        speakTapServeAlert(
+          `नया ऑर्डर आया है! ${locHindi} से ${
+            evt.itemCount || 1
+          } आइटम का नया ऑर्डर मिला है।`,
+          soundEnabled,
+          "manager"
+        );
+      } else if (evt.type === "ORDER_STAGE_CHANGED" && evt.stage === "accepted") {
+        stopVoiceAlert();
+      }
+    });
+  }, [subscribeEvents, soundEnabled]);
 
   const totalOrderRevenue = state.orders.reduce(
     (s, o) => s + o.totalAmount,
@@ -69,7 +101,7 @@ export default function FounderPage() {
       .slice(0, 5);
   }, [state.orders]);
 
-  const otaCommissionRate = 0.22; // 22% avg vs Booking.com / MMT / Goibibo
+  const otaCommissionRate = 0.22;
   const monthlySaved = Math.round(monthlyDirectVolume * otaCommissionRate);
   const yearlySaved = monthlySaved * 12;
 
@@ -96,17 +128,39 @@ export default function FounderPage() {
             {state.brand.hotelName} — Founder Dashboard
           </h1>
           <p className="text-xs text-slate-300">
-            Live revenue intelligence, OTA Commission Savings vs Booking.com / MMT / Goibibo, and BrandBoost growth metrics.
+            Manage live revenue, OTA savings, Menu Items / Prices / Offers / Coupons, and BrandBoost growth from one place.
           </p>
         </div>
 
         <div className="flex flex-wrap gap-2.5 self-start lg:self-auto">
+          <button
+            type="button"
+            onClick={() => {
+              setSoundEnabled(true);
+              setAudioUnlocked(true);
+              speakTapServeAlert(
+                "फाउंडर डैशबोर्ड वॉयस अलर्ट शुरू हो गया है।",
+                true,
+                "manager"
+              );
+            }}
+            className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full font-semibold text-xs shadow-gold-glow transition ${
+              audioUnlocked
+                ? "bg-emerald-500/20 border border-emerald-400/50 text-emerald-300"
+                : "bg-gold-gradient text-obsidian"
+            }`}
+          >
+            <Volume2 className="w-4 h-4" />
+            {audioUnlocked ? "Hindi Voice Active" : "Enable Voice Alerts"}
+          </button>
+
           <Link
             href="/qr-codes"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-gold-gradient text-obsidian font-semibold text-xs shadow-gold-glow"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-gold/40 bg-gold/10 text-champagne font-semibold text-xs"
           >
-            <QrCode className="w-4 h-4" /> QR Code Studio
+            <QrCode className="w-4 h-4 text-gold" /> QR Code Studio
           </Link>
+
           <button
             type="button"
             onClick={() => resetDemo()}
@@ -117,8 +171,8 @@ export default function FounderPage() {
         </div>
       </div>
 
-      {/* Tabs: Executive Revenue vs BrandBoost Marketing */}
-      <div className="flex gap-2">
+      {/* Tabs */}
+      <div className="flex flex-wrap gap-2">
         <button
           type="button"
           onClick={() => setActiveTab("revenue")}
@@ -130,6 +184,18 @@ export default function FounderPage() {
         >
           <TrendingUp className="w-4 h-4" />
           Revenue &amp; OTA Savings
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("menu-offers")}
+          className={`px-5 py-2.5 rounded-full text-xs font-semibold flex items-center gap-2 transition ${
+            activeTab === "menu-offers"
+              ? "bg-gold-gradient text-obsidian shadow-gold-glow"
+              : "glass-panel text-slate-200"
+          }`}
+        >
+          <Tag className="w-4 h-4" />
+          Menu, Prices, Offers &amp; Coupons
         </button>
         <button
           type="button"
@@ -145,7 +211,7 @@ export default function FounderPage() {
         </button>
       </div>
 
-      {activeTab === "revenue" ? (
+      {activeTab === "revenue" && (
         <>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="luxury-white-card rounded-3xl p-5 space-y-1">
@@ -303,8 +369,11 @@ export default function FounderPage() {
             </div>
           </div>
         </>
-      ) : (
-        /* BrandBoost Marketing Tab */
+      )}
+
+      {activeTab === "menu-offers" && <MenuAndOfferStudio />}
+
+      {activeTab === "brandboost" && (
         <div className="space-y-6">
           <div className="glass-panel rounded-3xl p-6 space-y-4 shadow-gold-glow">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -333,7 +402,6 @@ export default function FounderPage() {
           </div>
 
           <div className="grid md:grid-cols-2 gap-6">
-            {/* Reels Strategy */}
             <div className="luxury-white-card rounded-3xl p-6 space-y-4">
               <div className="flex items-center gap-2.5">
                 <div className="w-10 h-10 rounded-xl bg-[#0C1220] text-[#C6A65A] flex items-center justify-center">
@@ -361,7 +429,6 @@ export default function FounderPage() {
               </ul>
             </div>
 
-            {/* Meta Ads Lead Funnel */}
             <div className="luxury-white-card rounded-3xl p-6 space-y-4">
               <div className="flex items-center gap-2.5">
                 <div className="w-10 h-10 rounded-xl bg-[#0C1220] text-[#C6A65A] flex items-center justify-center">

@@ -19,6 +19,7 @@ export interface TapServeMenuItem {
     | "Beverages";
   description: string;
   price: number;
+  offerPercent?: number;
   isVeg: boolean;
   isChefSpecial?: boolean;
   available: boolean;

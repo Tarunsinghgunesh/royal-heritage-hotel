@@ -6,6 +6,7 @@ import { ChefHat, Clock, Flame, CheckCircle2, Volume2 } from "lucide-react";
 import LiveSyncBadge from "@/components/LiveSyncBadge";
 import { useTapServe } from "@/context/TapServeContext";
 import {
+  shouldAnnounceOnce,
   sourceLabelToHindi,
   speakTapServeAlert,
 } from "@/utils/tapServeAudio";
@@ -37,7 +38,12 @@ export default function KitchenPage() {
 
   useEffect(() => {
     return subscribeEvents((evt) => {
-      if (evt.type === "ORDER_STAGE_CHANGED" && evt.stage === "accepted") {
+      if (
+        evt.type === "ORDER_STAGE_CHANGED" &&
+        evt.stage === "accepted" &&
+        evt.orderId
+      ) {
+        if (!shouldAnnounceOnce(`kitchen:${evt.orderId}:accepted`)) return;
         const locHindi = sourceLabelToHindi(evt.sourceLabel);
         speakTapServeAlert(
           `किचन अलर्ट! ${locHindi} के लिए ${

@@ -44,7 +44,11 @@ import {
   buildWhatsAppBillUrl,
   downloadOrderInvoicePdf,
 } from "@/utils/pdfInvoice";
-import { playLuxuryChime } from "@/utils/tapServeAudio";
+import {
+  playLuxuryChime,
+  sourceLabelToHindi,
+  speakTapServeAlert,
+} from "@/utils/tapServeAudio";
 
 const CATEGORIES = [
   "All",
@@ -184,9 +188,16 @@ function CustomerPanelInner() {
       .map(([id, qty]) => {
         const item = state.menu.find((m) => m.id === id);
         if (!item) return null;
-        const effectivePrice = state.formula105Enabled
-          ? Math.round(Math.round(item.price * 1.1) * 0.95)
-          : item.price;
+        const baseOrOffer =
+          item.offerPercent && item.offerPercent > 0
+            ? Math.round(item.price * (1 - item.offerPercent / 100))
+            : item.price;
+        const effectivePrice =
+          item.offerPercent && item.offerPercent > 0
+            ? baseOrOffer
+            : state.formula105Enabled
+            ? Math.round(Math.round(item.price * 1.1) * 0.95)
+            : item.price;
         return {
           menuItemId: item.id,
           name: item.name,
@@ -312,7 +323,13 @@ function CustomerPanelInner() {
       payNow: false,
     });
 
-    playLuxuryChime("success", soundEnabled);
+    speakTapServeAlert(
+      `धन्यवाद! ${sourceLabelToHindi(
+        res.orderObj.sourceLabel
+      )} का आपका ऑर्डर मैनेजर के पास भेज दिया गया है।`,
+      soundEnabled,
+      "success"
+    );
     setCart({});
     setSpecialNotes("");
     setActiveOrderId(res.orderId);
@@ -734,8 +751,15 @@ function CustomerPanelInner() {
             <div className="grid sm:grid-cols-2 gap-4">
               {filteredMenu.map((item) => {
                 const qty = cart[item.id] || 0;
+                const itemOffer = item.offerPercent || 0;
                 const listedMrp = Math.round(item.price * 1.1);
                 const direct105 = Math.round(listedMrp * 0.95);
+                const displayPrice =
+                  itemOffer > 0
+                    ? Math.round(item.price * (1 - itemOffer / 100))
+                    : state.formula105Enabled
+                    ? direct105
+                    : item.price;
                 return (
                   <div
                     key={item.id}
@@ -757,11 +781,15 @@ function CustomerPanelInner() {
                         >
                           {item.isVeg ? "● PURE VEG" : "▲ NON-VEG"}
                         </span>
-                        {item.aiTag && (
+                        {itemOffer > 0 ? (
+                          <span className="absolute top-3 right-3 px-2.5 py-0.5 rounded-full bg-emerald-700 text-white text-[10px] font-bold">
+                            {itemOffer}% OFF
+                          </span>
+                        ) : item.aiTag ? (
                           <span className="absolute top-3 right-3 px-2.5 py-0.5 rounded-full bg-[#0C1220]/90 text-[#EAD9A6] text-[10px] font-semibold">
                             ✦ {item.aiTag}
                           </span>
-                        )}
+                        ) : null}
                       </div>
 
                       <div className="p-4 space-y-1.5">
@@ -784,19 +812,23 @@ function CustomerPanelInner() {
                       <div>
                         <div className="flex items-baseline gap-2">
                           <span className="font-serif text-lg font-bold text-[#0C1220]">
-                            {formatINR(state.formula105Enabled ? direct105 : item.price)}
+                            {formatINR(displayPrice)}
                           </span>
-                          {state.formula105Enabled && (
+                          {(itemOffer > 0 || state.formula105Enabled) && (
                             <span className="text-xs line-through text-slate-400">
-                              {formatINR(listedMrp)}
+                              {formatINR(itemOffer > 0 ? item.price : listedMrp)}
                             </span>
                           )}
                         </div>
-                        {state.formula105Enabled && (
+                        {itemOffer > 0 ? (
+                          <div className="text-[10px] font-semibold text-emerald-700">
+                            Special {itemOffer}% Direct Offer
+                          </div>
+                        ) : state.formula105Enabled ? (
                           <div className="text-[10px] font-semibold text-emerald-700">
                             5% Direct Offer (105/110)
                           </div>
-                        )}
+                        ) : null}
                       </div>
 
                       {!item.available ? (

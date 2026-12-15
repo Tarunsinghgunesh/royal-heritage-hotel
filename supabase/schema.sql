@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS public.menu_items (
   category TEXT NOT NULL,
   description TEXT NOT NULL,
   price INTEGER NOT NULL,
+  offer_percent INTEGER NOT NULL DEFAULT 0,
   is_veg BOOLEAN NOT NULL DEFAULT TRUE,
   is_chef_special BOOLEAN NOT NULL DEFAULT FALSE,
   available BOOLEAN NOT NULL DEFAULT TRUE,
@@ -18,6 +19,8 @@ CREATE TABLE IF NOT EXISTS public.menu_items (
   ai_tag TEXT,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE public.menu_items ADD COLUMN IF NOT EXISTS offer_percent INTEGER NOT NULL DEFAULT 0;
 
 -- 2. Guests CRM & Loyalty
 CREATE TABLE IF NOT EXISTS public.guests (
