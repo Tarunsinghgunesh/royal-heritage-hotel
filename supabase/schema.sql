@@ -114,10 +114,22 @@ DROP POLICY IF EXISTS "Allow all demo access on room_bookings" ON public.room_bo
 CREATE POLICY "Allow all demo access on room_bookings" ON public.room_bookings FOR ALL USING (true) WITH CHECK (true);
 
 -- ============================================================================
--- Enable Supabase Realtime Publication
+-- Enable Supabase Realtime Publication (Idempotent — safe to re-run)
 -- ============================================================================
-ALTER PUBLICATION supabase_realtime ADD TABLE public.menu_items;
-ALTER PUBLICATION supabase_realtime ADD TABLE public.guests;
-ALTER PUBLICATION supabase_realtime ADD TABLE public.coupons;
-ALTER PUBLICATION supabase_realtime ADD TABLE public.orders;
-ALTER PUBLICATION supabase_realtime ADD TABLE public.room_bookings;
+DO $$
+DECLARE
+  tbl TEXT;
+BEGIN
+  FOREACH tbl IN ARRAY ARRAY['menu_items', 'guests', 'coupons', 'orders', 'room_bookings']
+  LOOP
+    IF NOT EXISTS (
+      SELECT 1
+      FROM pg_publication_tables
+      WHERE pubname = 'supabase_realtime'
+        AND schemaname = 'public'
+        AND tablename = tbl
+    ) THEN
+      EXECUTE format('ALTER PUBLICATION supabase_realtime ADD TABLE public.%I', tbl);
+    END IF;
+  END LOOP;
+END $$;
