@@ -27,7 +27,6 @@ import {
   UtensilsCrossed,
   X,
 } from "lucide-react";
-import LiveSyncBadge from "@/components/LiveSyncBadge";
 import SmartImage from "@/components/SmartImage";
 import { useTapServe } from "@/context/TapServeContext";
 import { ROOM_CODES, TABLE_CODES } from "@/data/tapserveSeed";
@@ -82,6 +81,7 @@ function CustomerPanelInner() {
 
   const qpTable = searchParams.get("table");
   const qpRoom = searchParams.get("room");
+  const qpTab = searchParams.get("tab");
 
   const [sourceType, setSourceType] = useState<"table" | "room">(
     qpRoom ? "room" : "table"
@@ -100,7 +100,19 @@ function CustomerPanelInner() {
     }
   }, [qpTable, qpRoom]);
 
-  const [activeTab, setActiveTab] = useState<"dining" | "booking">("dining");
+  const [activeTab, setActiveTab] = useState<"dining" | "booking">(
+    qpTab === "booking" ? "booking" : "dining"
+  );
+
+  useEffect(() => {
+    if (qpTab === "booking") {
+      setActiveTab("booking");
+    } else if (qpTab === "loyalty") {
+      setActiveTab("dining");
+      const el = document.getElementById("loyalty-orders");
+      if (el) el.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [qpTab]);
   const [catFilter, setCatFilter] = useState<string>("All");
   const [dietFilter, setDietFilter] = useState<"all" | "veg" | "non-veg">("all");
   const [cart, setCart] = useState<Record<string, number>>({});
@@ -448,15 +460,14 @@ function CustomerPanelInner() {
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.2em] text-cyan-live font-semibold">
               <QrCode className="w-3.5 h-3.5" />
-              TapServe QR Detected • {state.brand.hotelName}
+              {state.hotelSettings.hotelName} • Direct Smart Service
             </span>
-            <LiveSyncBadge />
           </div>
           <h1 className="font-serif text-2xl sm:text-4xl text-white">
             {sourceBannerText}
           </h1>
           <p className="text-xs text-slate-300">
-            Zero commission • Cross-device Realtime Sync • Automated PDF Tax Invoice via Email &amp; WhatsApp
+            Zero commission • Live Kitchen Status • Automated PDF Tax Invoice via Email &amp; WhatsApp
           </p>
         </div>
 
@@ -503,6 +514,7 @@ function CustomerPanelInner() {
       </div>
 
       {/* Returning Guest Recognition Card + Order Again */}
+      <div id="loyalty-orders" className="scroll-mt-24">
       {recognizedGuest ? (
         <motion.div
           initial={{ opacity: 0, y: 12 }}
@@ -590,6 +602,7 @@ function CustomerPanelInner() {
           </div>
         </div>
       )}
+      </div>
 
       {/* Live Order Status Tracker + PDF Download + WhatsApp Share */}
       {trackedOrder && (
@@ -628,8 +641,10 @@ function CustomerPanelInner() {
                 onClick={() =>
                   downloadOrderInvoicePdf(
                     trackedOrder,
-                    state.brand.hotelName,
-                    state.brand.city
+                    state.hotelSettings.hotelName,
+                    state.hotelSettings.address,
+                    state.hotelSettings.phone,
+                    state.hotelSettings.email
                   )
                 }
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-gold/40 bg-gold/10 text-xs text-champagne hover:bg-gold/20"
@@ -637,7 +652,10 @@ function CustomerPanelInner() {
                 <Download className="w-3.5 h-3.5" /> Download PDF
               </button>
               <a
-                href={buildWhatsAppBillUrl(trackedOrder, state.brand.hotelName)}
+                href={buildWhatsAppBillUrl(
+                  trackedOrder,
+                  state.hotelSettings.hotelName
+                )}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-emerald-400/40 bg-emerald-500/15 text-xs text-emerald-300 hover:bg-emerald-500/25"
@@ -1336,8 +1354,10 @@ function CustomerPanelInner() {
 
               <div className="inline-block p-4 rounded-2xl bg-white border-2 border-[#C6A65A] shadow-md">
                 <QRCodeSVG
-                  value={`upi://pay?pa=grandbarso@okaxis&pn=${encodeURIComponent(
-                    state.brand.hotelName
+                  value={`upi://pay?pa=${encodeURIComponent(
+                    state.hotelSettings.upiId || "thegrandbarso@upi"
+                  )}&pn=${encodeURIComponent(
+                    state.hotelSettings.hotelName
                   )}&am=${upiModalOrder.totalAmount}&cu=INR&tn=${upiModalOrder.id}`}
                   size={170}
                   bgColor="#FFFFFF"
@@ -1382,10 +1402,15 @@ function CustomerPanelInner() {
                 ))}
               </div>
               <h3 className="font-serif text-2xl text-white">
-                Payment Complete! Loved {state.brand.hotelName}?
+                Payment Complete! Loved {state.hotelSettings.hotelName}?
               </h3>
               <p className="text-xs text-slate-300">
-                Join <strong>955+ guests (4.4★ Google Rating)</strong>! Your PDF Tax Invoice has been dispatched—tap below to boost our rating &amp; earn{" "}
+                Join{" "}
+                <strong>
+                  {state.hotelSettings.reviewCount}+ guests (
+                  {state.hotelSettings.googleRating}★ Google Rating)
+                </strong>
+                ! Your PDF Tax Invoice has been dispatched—tap below to boost our rating &amp; earn{" "}
                 <strong>150 Bonus Loyalty Points</strong>.
               </p>
               {reviewSubmitted ? (

@@ -104,6 +104,23 @@ export interface DirectRoomBooking {
   createdAt: string;
 }
 
+export interface HotelSettings {
+  id: string;
+  hotelName: string;
+  tagline: string;
+  address: string;
+  phone: string;
+  email: string;
+  googleRating: string;
+  reviewCount: number;
+  roomsCount: string;
+  lawnCapacity: string;
+  upiId: string;
+  primaryColor: string;
+  logoUrl: string;
+  heroImageUrl: string;
+}
+
 export interface TapServeBrand {
   hotelName: string;
   city: string;
@@ -112,6 +129,7 @@ export interface TapServeBrand {
 }
 
 export interface TapServeState {
+  hotelSettings: HotelSettings;
   brand: TapServeBrand;
   menu: TapServeMenuItem[];
   orders: TapServeOrder[];

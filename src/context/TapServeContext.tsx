@@ -15,6 +15,7 @@ import {
   CouponCode,
   DirectRoomBooking,
   GuestProfile,
+  HotelSettings,
   OrderCartItem,
   PaymentChannel,
   TapServeBrand,
@@ -46,6 +47,7 @@ interface TapServeContextValue {
   setSoundEnabled: (v: boolean) => void;
   subscribeEvents: (fn: EventListener) => () => void;
   updateBrand: (brand: TapServeBrand) => void;
+  updateHotelSettings: (settings: HotelSettings) => void;
   resetDemo: () => Promise<void>;
   findGuestByContact: (mobileOrEmail: string) => GuestProfile | null;
   placeOrder: (payload: {
@@ -178,6 +180,49 @@ function mapBookingFromDb(row: Record<string, unknown>): DirectRoomBooking {
     notes: row.notes ? String(row.notes) : undefined,
     status: (row.status as DirectRoomBooking["status"]) || "pending",
     createdAt: String(row.created_at || new Date().toISOString()),
+  };
+}
+
+function mapHotelSettingsFromDb(row: Record<string, unknown>): HotelSettings {
+  return {
+    id: String(row.id || "default"),
+    hotelName: String(row.hotel_name || "The Grand Barso"),
+    tagline: String(
+      row.tagline || "A Luxury Heritage Sanctuary & TapServe Smart Dining"
+    ),
+    address: String(
+      row.address || "NH-21, Agra-Jaipur Road, Bharatpur, Rajasthan"
+    ),
+    phone: String(row.phone || "+91 90793 68240"),
+    email: String(row.email || "concierge@thegrandbarso.com"),
+    googleRating: String(row.google_rating ?? "4.4"),
+    reviewCount: Number(row.review_count ?? 955),
+    roomsCount: String(row.rooms_count ?? "32+"),
+    lawnCapacity: String(row.lawn_capacity || "650 Seating / 1000 Floating"),
+    upiId: String(row.upi_id || "thegrandbarso@upi"),
+    primaryColor: String(row.primary_color || "#C6A65A"),
+    logoUrl: row.logo_url ? String(row.logo_url) : "",
+    heroImageUrl: String(row.hero_image_url || "/images/palace-hero.jpg"),
+  };
+}
+
+function toDbHotelSettings(s: HotelSettings) {
+  return {
+    id: s.id || "default",
+    hotel_name: s.hotelName,
+    tagline: s.tagline,
+    address: s.address,
+    phone: s.phone,
+    email: s.email,
+    google_rating: s.googleRating,
+    review_count: s.reviewCount,
+    rooms_count: s.roomsCount,
+    lawn_capacity: s.lawnCapacity,
+    upi_id: s.upiId,
+    primary_color: s.primaryColor,
+    logo_url: s.logoUrl || null,
+    hero_image_url: s.heroImageUrl,
+    updated_at: new Date().toISOString(),
   };
 }
 
@@ -316,6 +361,9 @@ export function TapServeProvider({ children }: { children: React.ReactNode }) {
           created_at: b.createdAt,
         }))
       );
+      if (seed.hotelSettings) {
+        await sb.from("hotel_settings").upsert(toDbHotelSettings(seed.hotelSettings));
+      }
     } catch {
       // ignore Supabase seeding errors if tables not yet created
     }
@@ -326,7 +374,7 @@ export function TapServeProvider({ children }: { children: React.ReactNode }) {
     const sb = getSupabaseClient();
     if (!sb) return;
     try {
-      const [mRes, gRes, cRes, oRes, bRes] = await Promise.all([
+      const [mRes, gRes, cRes, oRes, bRes, hRes] = await Promise.all([
         sb.from("menu_items").select("*"),
         sb.from("guests").select("*"),
         sb.from("coupons").select("*"),
@@ -335,6 +383,7 @@ export function TapServeProvider({ children }: { children: React.ReactNode }) {
           .from("room_bookings")
           .select("*")
           .order("created_at", { ascending: false }),
+        sb.from("hotel_settings").select("*").eq("id", "default").maybeSingle(),
       ]);
 
       if (oRes.error || mRes.error) return;
@@ -400,8 +449,20 @@ export function TapServeProvider({ children }: { children: React.ReactNode }) {
       prevBookingIdsRef.current = new Set(nextBookings.map((b) => b.id));
 
       setState((prev) => {
+        const nextHotelSettings = hRes?.data
+          ? mapHotelSettingsFromDb(hRes.data as Record<string, unknown>)
+          : prev.hotelSettings;
         const merged: TapServeState = {
           ...prev,
+          hotelSettings: nextHotelSettings,
+          brand: nextHotelSettings
+            ? {
+                hotelName: nextHotelSettings.hotelName,
+                city: nextHotelSettings.address,
+                tagline: nextHotelSettings.tagline,
+                whatsappNumber: nextHotelSettings.phone,
+              }
+            : prev.brand,
           menu: mRes.data?.length
             ? mRes.data.map(mapMenuFromDb)
             : prev.menu,
@@ -430,12 +491,18 @@ export function TapServeProvider({ children }: { children: React.ReactNode }) {
       if (raw) {
         const parsed = JSON.parse(raw) as TapServeState;
         if (parsed && parsed.menu && parsed.orders && parsed.coupons) {
-          setState(parsed);
+          const fallbackSeed = createTapServeSeedState();
+          const hydratedState: TapServeState = {
+            ...fallbackSeed,
+            ...parsed,
+            hotelSettings: parsed.hotelSettings || fallbackSeed.hotelSettings,
+          };
+          setState(hydratedState);
           prevOrdersRef.current = new Map(
-            parsed.orders.map((o) => [o.id, o.stage])
+            hydratedState.orders.map((o) => [o.id, o.stage])
           );
           prevBookingIdsRef.current = new Set(
-            parsed.bookings.map((b) => b.id)
+            hydratedState.bookings.map((b) => b.id)
           );
         }
       } else {
@@ -525,6 +592,11 @@ export function TapServeProvider({ children }: { children: React.ReactNode }) {
             { event: "*", schema: "public", table: "room_bookings" },
             () => fetchFromSupabase()
           )
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "hotel_settings" },
+            () => fetchFromSupabase()
+          )
           .subscribe()
       : null;
 
@@ -576,8 +648,40 @@ export function TapServeProvider({ children }: { children: React.ReactNode }) {
     [persistState, emitEvent]
   );
 
+  const updateHotelSettings = useCallback(
+    (settings: HotelSettings) => {
+      const normalized: HotelSettings = {
+        ...settings,
+        id: settings.id || "default",
+      };
+      commitAndBroadcast((prev) => ({
+        ...prev,
+        hotelSettings: normalized,
+        brand: {
+          hotelName: normalized.hotelName,
+          city: normalized.address,
+          tagline: normalized.tagline,
+          whatsappNumber: normalized.phone,
+        },
+      }));
+      const sb = getSupabaseClient();
+      if (sb) {
+        sb.from("hotel_settings")
+          .upsert(toDbHotelSettings(normalized))
+          .then(() => {});
+      }
+    },
+    [commitAndBroadcast]
+  );
+
   const updateBrand = (brand: TapServeBrand) => {
-    commitAndBroadcast((prev) => ({ ...prev, brand }));
+    updateHotelSettings({
+      ...state.hotelSettings,
+      hotelName: brand.hotelName,
+      address: brand.city,
+      tagline: brand.tagline,
+      phone: brand.whatsappNumber,
+    });
   };
 
   const resetDemo = async () => {
@@ -630,8 +734,10 @@ export function TapServeProvider({ children }: { children: React.ReactNode }) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             order,
-            hotelName: state.brand.hotelName,
-            city: state.brand.city,
+            hotelName: state.hotelSettings.hotelName,
+            city: state.hotelSettings.address,
+            phone: state.hotelSettings.phone,
+            email: state.hotelSettings.email,
           }),
         });
         return (await res.json()) as InvoiceEmailResult;
@@ -642,7 +748,12 @@ export function TapServeProvider({ children }: { children: React.ReactNode }) {
         };
       }
     },
-    [state.brand.hotelName, state.brand.city]
+    [
+      state.hotelSettings.hotelName,
+      state.hotelSettings.address,
+      state.hotelSettings.phone,
+      state.hotelSettings.email,
+    ]
   );
 
   const placeOrder: TapServeContextValue["placeOrder"] = (payload) => {
@@ -1199,6 +1310,7 @@ export function TapServeProvider({ children }: { children: React.ReactNode }) {
         setSoundEnabled,
         subscribeEvents,
         updateBrand,
+        updateHotelSettings,
         resetDemo,
         findGuestByContact,
         placeOrder,

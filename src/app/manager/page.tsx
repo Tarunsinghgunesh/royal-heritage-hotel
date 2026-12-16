@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowRight,
   BedDouble,
+  Bell,
   Download,
   LayoutDashboard,
   Mail,
@@ -14,8 +15,8 @@ import {
   RotateCcw,
   Users,
   UtensilsCrossed,
-  Volume2,
 } from "lucide-react";
+import HotelCustomizerStudio from "@/components/HotelCustomizerStudio";
 import LiveSyncBadge from "@/components/LiveSyncBadge";
 import MenuAndOfferStudio from "@/components/MenuAndOfferStudio";
 import { useTapServe } from "@/context/TapServeContext";
@@ -26,10 +27,12 @@ import {
   downloadOrderInvoicePdf,
 } from "@/utils/pdfInvoice";
 import {
+  requestPushPermission,
   shouldAnnounceOnce,
   sourceLabelToHindi,
-  speakTapServeAlert,
   stopVoiceAlert,
+  triggerStaffAlert,
+  unlockBrowserAudio,
 } from "@/utils/tapServeAudio";
 
 export default function ManagerPage() {
@@ -46,7 +49,14 @@ export default function ManagerPage() {
   } = useTapServe();
 
   const [audioUnlocked, setAudioUnlocked] = useState(false);
+  const [pushPerm, setPushPerm] = useState<string>("default");
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && "Notification" in window) {
+      setPushPerm(Notification.permission);
+    }
+  }, []);
 
   // Announce ONLY for the exact Table/Room that placed the order, ONCE per order, and stop on approval
   useEffect(() => {
@@ -54,22 +64,29 @@ export default function ManagerPage() {
       if (evt.type === "NEW_ORDER" && evt.orderId) {
         if (!shouldAnnounceOnce(`manager:${evt.orderId}:placed`)) return;
         const locHindi = sourceLabelToHindi(evt.sourceLabel);
-        speakTapServeAlert(
-          `नया ऑर्डर आया है! ${locHindi} से ${
+        triggerStaffAlert({
+          title: `New TapServe Order — ${evt.sourceLabel || "Guest"}`,
+          body: `${evt.itemCount || 1} items received (${evt.orderId}). Open Manager to approve to Kitchen.`,
+          hindiMessage: `नया ऑर्डर आया है! ${locHindi} से ${
             evt.itemCount || 1
           } आइटम का नया ऑर्डर मिला है।`,
+          chimeKind: "manager",
           soundEnabled,
-          "manager"
-        );
+          tag: `manager-${evt.orderId}`,
+        });
       } else if (evt.type === "ORDER_STAGE_CHANGED" && evt.stage === "accepted") {
         stopVoiceAlert();
       } else if (evt.type === "NEW_BOOKING") {
         if (!shouldAnnounceOnce(`manager:booking:${evt.timestamp}`)) return;
-        speakTapServeAlert(
-          "रिसेप्शन अलर्ट! नई रूम या बैंक्वेट बुकिंग की रिक्वेस्ट आई है।",
+        triggerStaffAlert({
+          title: `New Room / Banquet Booking Request`,
+          body: `${evt.sourceLabel || "Direct Suite"} inquiry received. Zero OTA commission!`,
+          hindiMessage:
+            "रिसेप्शन अलर्ट! नई रूम या बैंक्वेट बुकिंग की रिक्वेस्ट आई है।",
+          chimeKind: "manager",
           soundEnabled,
-          "manager"
-        );
+          tag: `booking-${evt.timestamp}`,
+        });
       }
     });
   }, [subscribeEvents, soundEnabled]);
@@ -150,33 +167,42 @@ export default function ManagerPage() {
             <LiveSyncBadge />
           </div>
           <h1 className="font-serif text-2xl sm:text-3xl text-white">
-            {state.brand.hotelName} — Live Manager Panel
+            {state.hotelSettings.hotelName} — Live Manager Panel
           </h1>
           <p className="text-xs text-slate-300">
-            Exact Table/Room Hindi voice alerts (stops automatically once approved), full Menu/Offer/Coupon CRUD, and PDF invoicing.
+            Exact Table/Room Hindi voice alerts (stops automatically once approved), OS Push notifications, full Menu/Offer/Coupon CRUD &amp; White-Label Hotel Settings.
           </p>
         </div>
 
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={() => {
+            onClick={async () => {
+              unlockBrowserAudio();
               setSoundEnabled(true);
               setAudioUnlocked(true);
-              speakTapServeAlert(
-                "मैनेजर वॉयस अलर्ट शुरू हो गया है! जिस टेबल से ऑर्डर आएगा उसी का अलर्ट बोलेगा।",
-                true,
-                "manager"
-              );
+              const perm = await requestPushPermission();
+              setPushPerm(perm);
+              triggerStaffAlert({
+                title: `${state.hotelSettings.hotelName} Manager Alerts Active`,
+                body: "Push Notifications, Chimes & Hindi Female Voice enabled.",
+                hindiMessage:
+                  "मैनेजर वॉयस और पुश अलर्ट शुरू हो गए हैं! जिस टेबल से ऑर्डर आएगा उसी का अलर्ट बोलेगा।",
+                chimeKind: "manager",
+                soundEnabled: true,
+                tag: "manager-test",
+              });
             }}
             className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-semibold text-xs shadow-gold-glow transition ${
-              audioUnlocked
+              audioUnlocked || pushPerm === "granted"
                 ? "bg-emerald-500/20 border border-emerald-400/50 text-emerald-300"
                 : "bg-gold-gradient text-obsidian"
             }`}
           >
-            <Volume2 className="w-4 h-4" />
-            {audioUnlocked ? "Hindi Voice Alerts Active" : "Enable Voice Alerts"}
+            <Bell className="w-4 h-4" />
+            {audioUnlocked || pushPerm === "granted"
+              ? "🔔 Push & Sound Alerts Active"
+              : "🔔 Enable Push & Sound Alerts"}
           </button>
 
           <Link
@@ -349,8 +375,10 @@ export default function ManagerPage() {
                       onClick={() =>
                         downloadOrderInvoicePdf(
                           o,
-                          state.brand.hotelName,
-                          state.brand.city
+                          state.hotelSettings.hotelName,
+                          state.hotelSettings.address,
+                          state.hotelSettings.phone,
+                          state.hotelSettings.email
                         )
                       }
                       className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/10 text-slate-200 text-[11px]"
@@ -359,7 +387,10 @@ export default function ManagerPage() {
                       <Download className="w-3 h-3" />
                     </button>
                     <a
-                      href={buildWhatsAppBillUrl(o, state.brand.hotelName)}
+                      href={buildWhatsAppBillUrl(
+                        o,
+                        state.hotelSettings.hotelName
+                      )}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 text-[11px]"
@@ -452,6 +483,9 @@ export default function ManagerPage() {
 
       {/* Full Menu, Price, Offer & Coupon Studio */}
       <MenuAndOfferStudio />
+
+      {/* White-Label Multi-Hotel Switcher & Settings */}
+      <HotelCustomizerStudio />
     </div>
   );
 }

@@ -33,6 +33,56 @@ export function unlockBrowserAudio(): void {
   }
 }
 
+export async function requestPushPermission(): Promise<
+  NotificationPermission | "unsupported"
+> {
+  if (typeof window === "undefined" || !("Notification" in window)) {
+    return "unsupported";
+  }
+  if (Notification.permission === "granted") {
+    return "granted";
+  }
+  try {
+    return await Notification.requestPermission();
+  } catch {
+    return Notification.permission;
+  }
+}
+
+export async function sendBrowserNotification(
+  title: string,
+  body: string,
+  tag?: string
+): Promise<void> {
+  if (typeof window === "undefined" || !("Notification" in window)) return;
+  if (Notification.permission !== "granted") return;
+
+  const options: NotificationOptions = {
+    body,
+    icon: "/icons/icon-192x192.png",
+    badge: "/icons/icon-192x192.png",
+    tag: tag || `tapserve-${Date.now()}`,
+    requireInteraction: false,
+  };
+
+  try {
+    if ("serviceWorker" in navigator) {
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (reg && reg.showNotification) {
+        await reg.showNotification(title, options);
+        return;
+      }
+    }
+    new Notification(title, options);
+  } catch {
+    try {
+      new Notification(title, options);
+    } catch {
+      // ignore notification errors
+    }
+  }
+}
+
 export function stopVoiceAlert(): void {
   if (typeof window === "undefined") return;
   try {
@@ -44,14 +94,9 @@ export function stopVoiceAlert(): void {
   }
 }
 
-/**
- * Prevents duplicate announcements across 3s polling / multi-tab events.
- * Returns true only once per unique key (e.g. "manager:TS-901:placed").
- */
 export function shouldAnnounceOnce(key: string): boolean {
   if (announcedKeys.has(key)) return false;
   announcedKeys.add(key);
-  // Keep memory bounded
   if (announcedKeys.size > 300) {
     const first = announcedKeys.values().next().value;
     if (first) announcedKeys.delete(first);
@@ -93,7 +138,7 @@ export function playLuxuryChime(
       osc.stop(now + idx * 0.11 + 0.45);
     });
   } catch {
-    // Ignore Web Audio errors when blocked by autoplay policy
+    // Ignore Web Audio errors when blocked
   }
 }
 
@@ -108,9 +153,6 @@ export function sourceLabelToHindi(label?: string): string {
   return label;
 }
 
-/**
- * Speaks Hindi announcements using a preferred Hindi Female voice (hi-IN).
- */
 export function speakTapServeAlert(
   message: string,
   enabled = true,
@@ -169,4 +211,16 @@ export function speakTapServeAlert(
   } catch {
     // Ignore SpeechSynthesis errors
   }
+}
+
+export function triggerStaffAlert(opts: {
+  title: string;
+  body: string;
+  hindiMessage: string;
+  chimeKind: ChimeKind;
+  soundEnabled: boolean;
+  tag?: string;
+}): void {
+  sendBrowserNotification(opts.title, opts.body, opts.tag);
+  speakTapServeAlert(opts.hindiMessage, opts.soundEnabled, opts.chimeKind);
 }

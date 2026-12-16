@@ -1,4 +1,4 @@
-import { TapServeState } from "@/types/tapserve";
+import { HotelSettings, TapServeState } from "@/types/tapserve";
 
 const IMG = {
   paneer: "/images/kesariya_paneer_tikka_1796801669468.jpg",
@@ -221,15 +221,67 @@ export const ROOM_SHOWCASE_IMAGES = [
   },
 ];
 
+export const HOTEL_PRESETS: HotelSettings[] = [
+  {
+    id: "active",
+    hotelName: "The Grand Barso",
+    tagline: "A Luxury Heritage, Bharatpur • 2–3 km from Keoladeo National Park",
+    address: "NH-21, Agra-Jaipur Road, Bharatpur, Rajasthan",
+    phone: "+91 98290 45108",
+    email: "concierge@grandbarso.in",
+    googleRating: "4.4",
+    reviewCount: 955,
+    roomsCount: "32+",
+    lawnCapacity: "650 / 1000",
+    upiId: "grandbarso@okaxis",
+    primaryColor: "#C6A65A",
+    logoUrl: "",
+    heroImageUrl: "/images/palace-hero.jpg",
+  },
+  {
+    id: "active",
+    hotelName: "Hotel Swaraj",
+    tagline: "Royal Heritage Suites, Courtyard Dining & Grand Banquets",
+    address: "Station Road, Bharatpur, Rajasthan",
+    phone: "+91 98280 77412",
+    email: "stay@hotelswaraj.in",
+    googleRating: "4.6",
+    reviewCount: 640,
+    roomsCount: "28+",
+    lawnCapacity: "500 / 800",
+    upiId: "hotelswaraj@okaxis",
+    primaryColor: "#D4AF37",
+    logoUrl: "",
+    heroImageUrl: "/images/sandstone_heritage_courtyard_golden_hour_1796801691644.jpg",
+  },
+  {
+    id: "active",
+    hotelName: "The Royal Heritage Palace",
+    tagline: "5-Star Lakefront Suites, Rooftop Dining & Destination Weddings",
+    address: "Lake Pichola Promenade, Udaipur, Rajasthan",
+    phone: "+91 98291 55200",
+    email: "reservations@royalheritage.in",
+    googleRating: "4.8",
+    reviewCount: 1240,
+    roomsCount: "42+",
+    lawnCapacity: "700 / 1200",
+    upiId: "royalheritage@okaxis",
+    primaryColor: "#C6A65A",
+    logoUrl: "",
+    heroImageUrl: "/images/royal_suite_1796797406971.jpg",
+  },
+];
+
 export function createTapServeSeedState(): TapServeState {
   const now = Date.now();
+  const defaultHotel = { ...HOTEL_PRESETS[0] };
   return {
+    hotelSettings: defaultHotel,
     brand: {
-      hotelName: "The Grand Barso",
-      city: "NH-21, Agra-Jaipur Road, Bharatpur",
-      tagline:
-        "A Luxury Heritage, Bharatpur • 2–3 km from Keoladeo National Park",
-      whatsappNumber: "+91 98290 45108",
+      hotelName: defaultHotel.hotelName,
+      city: defaultHotel.address,
+      tagline: defaultHotel.tagline,
+      whatsappNumber: defaultHotel.phone,
     },
     formula105Enabled: true,
     googleReviewsBoosted: 0,

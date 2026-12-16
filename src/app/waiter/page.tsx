@@ -3,19 +3,21 @@
 import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import {
+  Bell,
   BellRing,
   CheckCircle2,
   Clock,
   UtensilsCrossed,
-  Volume2,
 } from "lucide-react";
 import LiveSyncBadge from "@/components/LiveSyncBadge";
 import { useTapServe } from "@/context/TapServeContext";
 import { formatTimeAgo } from "@/utils/formatters";
 import {
+  requestPushPermission,
   shouldAnnounceOnce,
   sourceLabelToHindi,
-  speakTapServeAlert,
+  triggerStaffAlert,
+  unlockBrowserAudio,
 } from "@/utils/tapServeAudio";
 
 export default function WaiterPage() {
@@ -28,6 +30,13 @@ export default function WaiterPage() {
   } = useTapServe();
 
   const [audioUnlocked, setAudioUnlocked] = useState(false);
+  const [pushPerm, setPushPerm] = useState<string>("default");
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && "Notification" in window) {
+      setPushPerm(Notification.permission);
+    }
+  }, []);
 
   useEffect(() => {
     return subscribeEvents((evt) => {
@@ -38,11 +47,14 @@ export default function WaiterPage() {
       ) {
         if (!shouldAnnounceOnce(`waiter:${evt.orderId}:ready`)) return;
         const locHindi = sourceLabelToHindi(evt.sourceLabel);
-        speakTapServeAlert(
-          `वेटर अलर्ट! ${locHindi} का ऑर्डर सर्व करने के लिए बिल्कुल तैयार है।`,
+        triggerStaffAlert({
+          title: `READY TO SERVE — ${evt.sourceLabel || "Guest"}`,
+          body: `Order ${evt.orderId} is hot & ready at the kitchen pass.`,
+          hindiMessage: `वेटर अलर्ट! ${locHindi} का ऑर्डर सर्व करने के लिए बिल्कुल तैयार है।`,
+          chimeKind: "waiter",
           soundEnabled,
-          "waiter"
-        );
+          tag: `waiter-${evt.orderId}`,
+        });
       }
     });
   }, [subscribeEvents, soundEnabled]);
@@ -69,25 +81,32 @@ export default function WaiterPage() {
         </div>
         <button
           type="button"
-          onClick={() => {
+          onClick={async () => {
+            unlockBrowserAudio();
             setSoundEnabled(true);
             setAudioUnlocked(true);
-            speakTapServeAlert(
-              "वेटर अलर्ट चालू हो गया है! टेबल नंबर 1 का ऑर्डर सर्व करने के लिए तैयार है।",
-              true,
-              "waiter"
-            );
+            const perm = await requestPushPermission();
+            setPushPerm(perm);
+            triggerStaffAlert({
+              title: `${state.hotelSettings.hotelName} Waiter Alerts Active`,
+              body: "Ready-to-Serve Push Notifications, Chimes & Hindi Female Voice enabled.",
+              hindiMessage:
+                "वेटर पुश और वॉयस अलर्ट सक्रिय हो गए हैं।",
+              chimeKind: "waiter",
+              soundEnabled: true,
+              tag: "waiter-test",
+            });
           }}
           className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-semibold text-xs transition ${
-            audioUnlocked
+            audioUnlocked || pushPerm === "granted"
               ? "bg-emerald-500/20 border border-emerald-400/50 text-emerald-300"
               : "bg-gold-gradient text-obsidian"
           }`}
         >
-          <Volume2 className="w-4 h-4" />
-          {audioUnlocked
-            ? "Hindi Voice Alerts Active"
-            : "Enable Voice Alerts"}
+          <Bell className="w-4 h-4" />
+          {audioUnlocked || pushPerm === "granted"
+            ? "🔔 Push & Sound Alerts Active"
+            : "🔔 Enable Push & Sound Alerts"}
         </button>
       </div>
 

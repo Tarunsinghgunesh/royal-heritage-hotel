@@ -2,13 +2,15 @@
 
 import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { ChefHat, Clock, Flame, CheckCircle2, Volume2 } from "lucide-react";
+import { Bell, ChefHat, Clock, Flame, CheckCircle2 } from "lucide-react";
 import LiveSyncBadge from "@/components/LiveSyncBadge";
 import { useTapServe } from "@/context/TapServeContext";
 import {
+  requestPushPermission,
   shouldAnnounceOnce,
   sourceLabelToHindi,
-  speakTapServeAlert,
+  triggerStaffAlert,
+  unlockBrowserAudio,
 } from "@/utils/tapServeAudio";
 
 function formatElapsed(iso: string, nowMs: number): string {
@@ -30,6 +32,13 @@ export default function KitchenPage() {
 
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [audioUnlocked, setAudioUnlocked] = useState(false);
+  const [pushPerm, setPushPerm] = useState<string>("default");
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && "Notification" in window) {
+      setPushPerm(Notification.permission);
+    }
+  }, []);
 
   useEffect(() => {
     const t = setInterval(() => setNowMs(Date.now()), 1000);
@@ -45,13 +54,16 @@ export default function KitchenPage() {
       ) {
         if (!shouldAnnounceOnce(`kitchen:${evt.orderId}:accepted`)) return;
         const locHindi = sourceLabelToHindi(evt.sourceLabel);
-        speakTapServeAlert(
-          `किचन अलर्ट! ${locHindi} के लिए ${
+        triggerStaffAlert({
+          title: `Kitchen Ticket — ${evt.sourceLabel || "Guest"}`,
+          body: `${evt.itemCount || 1} items forwarded by Manager. Tap Start Preparing.`,
+          hindiMessage: `किचन अलर्ट! ${locHindi} के लिए ${
             evt.itemCount || 1
           } आइटम बनाने का नया ऑर्डर आया है।`,
+          chimeKind: "kitchen",
           soundEnabled,
-          "kitchen"
-        );
+          tag: `kitchen-${evt.orderId}`,
+        });
       }
     });
   }, [subscribeEvents, soundEnabled]);
@@ -79,25 +91,32 @@ export default function KitchenPage() {
 
         <button
           type="button"
-          onClick={() => {
+          onClick={async () => {
+            unlockBrowserAudio();
             setSoundEnabled(true);
             setAudioUnlocked(true);
-            speakTapServeAlert(
-              "किचन वॉयस अलर्ट शुरू हो गया है! टेबल नंबर 3 के लिए नया ऑर्डर आया है।",
-              true,
-              "kitchen"
-            );
+            const perm = await requestPushPermission();
+            setPushPerm(perm);
+            triggerStaffAlert({
+              title: `${state.hotelSettings.hotelName} Kitchen Alerts Active`,
+              body: "OS Push Notifications, Chimes & Hindi Female Voice enabled for KDS.",
+              hindiMessage:
+                "किचन वॉयस अलर्ट और पुश नोटिफिकेशन शुरू हो गए हैं।",
+              chimeKind: "kitchen",
+              soundEnabled: true,
+              tag: "kitchen-test",
+            });
           }}
           className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-xs shadow-gold-glow self-start sm:self-auto transition ${
-            audioUnlocked
+            audioUnlocked || pushPerm === "granted"
               ? "bg-emerald-500/20 border border-emerald-400/50 text-emerald-300"
               : "bg-gold-gradient text-obsidian"
           }`}
         >
-          <Volume2 className="w-4 h-4" />
-          {audioUnlocked
-            ? "Hindi Voice Alerts Active"
-            : "Enable Voice Alerts"}
+          <Bell className="w-4 h-4" />
+          {audioUnlocked || pushPerm === "granted"
+            ? "🔔 Push & Sound Alerts Active"
+            : "🔔 Enable Push & Sound Alerts"}
         </button>
       </div>
 

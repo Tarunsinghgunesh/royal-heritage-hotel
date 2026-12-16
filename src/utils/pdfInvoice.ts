@@ -8,7 +8,9 @@ function inrAscii(amount: number): string {
 export function buildTapServeInvoicePdf(
   order: TapServeOrder,
   hotelName = "The Grand Barso",
-  city = "Rajasthan Heritage Sanctuary"
+  city = "NH-21, Agra-Jaipur Road, Bharatpur, Rajasthan",
+  hotelPhone = "+91 98290 45108",
+  hotelEmail = "concierge@grandbarso.in"
 ): jsPDF {
   const doc = new jsPDF({ unit: "pt", format: "a4" });
   const pageW = doc.internal.pageSize.getWidth();
@@ -24,13 +26,14 @@ export function buildTapServeInvoicePdf(
   doc.setTextColor(234, 217, 166);
   doc.setFont("times", "bold");
   doc.setFontSize(22);
-  doc.text(`${hotelName} x TapServe`, 42, 54);
+  doc.text(`${hotelName} x TapServe`, 42, 52);
 
   doc.setTextColor(220, 226, 238);
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(10);
-  doc.text(`${city} • GSTIN: 08AABCG8192K1Z9`, 42, 74);
-  doc.text("TAX INVOICE & DIGITAL HOSPITALITY RECEIPT", 42, 92);
+  doc.setFontSize(9.5);
+  doc.text(`${city}`, 42, 71);
+  doc.text(`${hotelPhone} • ${hotelEmail} • GSTIN: 08AABCG8192K1Z9`, 42, 86);
+  doc.text("TAX INVOICE & DIGITAL HOSPITALITY RECEIPT", 42, 102);
 
   // Invoice Meta Box Right
   doc.setTextColor(198, 166, 90);
@@ -167,10 +170,12 @@ export function buildTapServeInvoicePdf(
 export function downloadOrderInvoicePdf(
   order: TapServeOrder,
   hotelName?: string,
-  city?: string
+  city?: string,
+  hotelPhone?: string,
+  hotelEmail?: string
 ): void {
-  const doc = buildTapServeInvoicePdf(order, hotelName, city);
-  doc.save(`${order.id}-Grand-Barso-Invoice.pdf`);
+  const doc = buildTapServeInvoicePdf(order, hotelName, city, hotelPhone, hotelEmail);
+  doc.save(`${order.id}-${(hotelName || "TapServe").replace(/\s+/g, "-")}-Invoice.pdf`);
 }
 
 export function buildWhatsAppBillUrl(

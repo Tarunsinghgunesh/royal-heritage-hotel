@@ -92,6 +92,25 @@ CREATE TABLE IF NOT EXISTS public.room_bookings (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- 6. White-Label Hotel Settings (Multi-Hotel Customizer)
+CREATE TABLE IF NOT EXISTS public.hotel_settings (
+  id TEXT PRIMARY KEY DEFAULT 'active',
+  hotel_name TEXT NOT NULL DEFAULT 'The Grand Barso',
+  tagline TEXT NOT NULL DEFAULT 'A Luxury Heritage, Bharatpur • 2–3 km from Keoladeo National Park',
+  address TEXT NOT NULL DEFAULT 'NH-21, Agra-Jaipur Road, Bharatpur, Rajasthan',
+  phone TEXT NOT NULL DEFAULT '+91 98290 45108',
+  email TEXT NOT NULL DEFAULT 'concierge@grandbarso.in',
+  google_rating TEXT NOT NULL DEFAULT '4.4',
+  review_count INTEGER NOT NULL DEFAULT 955,
+  rooms_count TEXT NOT NULL DEFAULT '32+',
+  lawn_capacity TEXT NOT NULL DEFAULT '650 / 1000',
+  upi_id TEXT NOT NULL DEFAULT 'grandbarso@okaxis',
+  primary_color TEXT NOT NULL DEFAULT '#C6A65A',
+  logo_url TEXT DEFAULT '',
+  hero_image_url TEXT NOT NULL DEFAULT '/images/palace-hero.jpg',
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 -- ============================================================================
 -- Enable Row Level Security (Demo Permissive Policies for Live Pitching)
 -- ============================================================================
@@ -100,6 +119,7 @@ ALTER TABLE public.guests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.coupons ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.room_bookings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.hotel_settings ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Allow all demo access on menu_items" ON public.menu_items;
 CREATE POLICY "Allow all demo access on menu_items" ON public.menu_items FOR ALL USING (true) WITH CHECK (true);
@@ -116,6 +136,9 @@ CREATE POLICY "Allow all demo access on orders" ON public.orders FOR ALL USING (
 DROP POLICY IF EXISTS "Allow all demo access on room_bookings" ON public.room_bookings;
 CREATE POLICY "Allow all demo access on room_bookings" ON public.room_bookings FOR ALL USING (true) WITH CHECK (true);
 
+DROP POLICY IF EXISTS "Allow all demo access on hotel_settings" ON public.hotel_settings;
+CREATE POLICY "Allow all demo access on hotel_settings" ON public.hotel_settings FOR ALL USING (true) WITH CHECK (true);
+
 -- ============================================================================
 -- Enable Supabase Realtime Publication (Idempotent — safe to re-run)
 -- ============================================================================
@@ -123,7 +146,7 @@ DO $$
 DECLARE
   tbl TEXT;
 BEGIN
-  FOREACH tbl IN ARRAY ARRAY['menu_items', 'guests', 'coupons', 'orders', 'room_bookings']
+  FOREACH tbl IN ARRAY ARRAY['menu_items', 'guests', 'coupons', 'orders', 'room_bookings', 'hotel_settings']
   LOOP
     IF NOT EXISTS (
       SELECT 1

@@ -27,6 +27,7 @@ export default function QRCodesPage() {
   }, []);
 
   const codes = tab === "tables" ? TABLE_CODES : ROOM_CODES;
+  const hotel = state.hotelSettings;
 
   const downloadStandeePng = (code: string, label: string) => {
     const canvas = document.getElementById(
@@ -36,7 +37,7 @@ export default function QRCodesPage() {
     const url = canvas.toDataURL("image/png");
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${state.brand.hotelName.replace(/\s+/g, "-")}-${label}-QR.png`;
+    a.download = `${hotel.hotelName.replace(/\s+/g, "-")}-${label}-QR.png`;
     a.click();
   };
 
@@ -114,13 +115,16 @@ export default function QRCodesPage() {
             >
               <div className="space-y-1">
                 <div className="inline-flex items-center gap-1 text-[10px] uppercase tracking-widest text-[#9b7d39] font-bold">
-                  <Crown className="w-3 h-3" /> {state.brand.hotelName}
+                  <Crown className="w-3 h-3" /> {hotel.hotelName}
+                </div>
+                <div className="text-[10px] text-slate-500 truncate max-w-[190px] mx-auto">
+                  {hotel.address}
                 </div>
                 <h2 className="font-serif text-xl font-bold text-[#0C1220]">
                   {label}
                 </h2>
                 <div className="text-[10px] text-slate-500">
-                  Scan for TapServe Menu &amp; Billing
+                  Scan for Digital Menu &amp; Billing
                 </div>
               </div>
 

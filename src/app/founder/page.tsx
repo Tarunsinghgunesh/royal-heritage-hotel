@@ -5,6 +5,8 @@ import Link from "next/link";
 import {
   Award,
   BedDouble,
+  Bell,
+  Building2,
   Calculator,
   Crown,
   Megaphone,
@@ -17,41 +19,53 @@ import {
   UtensilsCrossed,
   Video,
   Target,
-  Volume2,
 } from "lucide-react";
+import HotelCustomizerStudio from "@/components/HotelCustomizerStudio";
 import LiveSyncBadge from "@/components/LiveSyncBadge";
 import MenuAndOfferStudio from "@/components/MenuAndOfferStudio";
 import { useTapServe } from "@/context/TapServeContext";
 import { formatINR } from "@/utils/formatters";
 import {
+  requestPushPermission,
   shouldAnnounceOnce,
   sourceLabelToHindi,
-  speakTapServeAlert,
   stopVoiceAlert,
+  triggerStaffAlert,
+  unlockBrowserAudio,
 } from "@/utils/tapServeAudio";
 
 export default function FounderPage() {
   const { state, soundEnabled, setSoundEnabled, subscribeEvents, resetDemo } =
     useTapServe();
   const [activeTab, setActiveTab] = useState<
-    "revenue" | "menu-offers" | "brandboost"
+    "revenue" | "menu-offers" | "hotel-customizer" | "brandboost"
   >("revenue");
   const [monthlyDirectVolume, setMonthlyDirectVolume] = useState(1500000);
   const [audioUnlocked, setAudioUnlocked] = useState(false);
+  const [pushPerm, setPushPerm] = useState<string>("default");
 
-  // Founder also receives clean live Hindi voice alerts when orders arrive, and stops on approval
+  useEffect(() => {
+    if (typeof window !== "undefined" && "Notification" in window) {
+      setPushPerm(Notification.permission);
+    }
+  }, []);
+
+  // Founder also receives live Hindi voice + Push alerts when orders arrive, and stops on approval
   useEffect(() => {
     return subscribeEvents((evt) => {
       if (evt.type === "NEW_ORDER" && evt.orderId) {
         if (!shouldAnnounceOnce(`founder:${evt.orderId}:placed`)) return;
         const locHindi = sourceLabelToHindi(evt.sourceLabel);
-        speakTapServeAlert(
-          `नया ऑर्डर आया है! ${locHindi} से ${
+        triggerStaffAlert({
+          title: `New Order — ${evt.sourceLabel || "Guest"}`,
+          body: `${evt.itemCount || 1} items received (${evt.orderId}).`,
+          hindiMessage: `नया ऑर्डर आया है! ${locHindi} से ${
             evt.itemCount || 1
           } आइटम का नया ऑर्डर मिला है।`,
+          chimeKind: "manager",
           soundEnabled,
-          "manager"
-        );
+          tag: `founder-${evt.orderId}`,
+        });
       } else if (evt.type === "ORDER_STAGE_CHANGED" && evt.stage === "accepted") {
         stopVoiceAlert();
       }
@@ -105,7 +119,8 @@ export default function FounderPage() {
   const monthlySaved = Math.round(monthlyDirectVolume * otaCommissionRate);
   const yearlySaved = monthlySaved * 12;
 
-  const currentGoogleReviews = 955 + state.googleReviewsBoosted;
+  const currentGoogleReviews =
+    (state.hotelSettings.reviewCount || 955) + state.googleReviewsBoosted;
   const reviewTarget = 1500;
   const reviewProgressPct = Math.min(
     100,
@@ -125,33 +140,42 @@ export default function FounderPage() {
             <LiveSyncBadge />
           </div>
           <h1 className="font-serif text-3xl sm:text-4xl text-white">
-            {state.brand.hotelName} — Founder Dashboard
+            {state.hotelSettings.hotelName} — Founder Dashboard
           </h1>
           <p className="text-xs text-slate-300">
-            Manage live revenue, OTA savings, Menu Items / Prices / Offers / Coupons, and BrandBoost growth from one place.
+            Manage live revenue, OTA savings, Menu Items / Offers / Coupons, and White-Label Hotel Switching in real time.
           </p>
         </div>
 
         <div className="flex flex-wrap gap-2.5 self-start lg:self-auto">
           <button
             type="button"
-            onClick={() => {
+            onClick={async () => {
+              unlockBrowserAudio();
               setSoundEnabled(true);
               setAudioUnlocked(true);
-              speakTapServeAlert(
-                "फाउंडर डैशबोर्ड वॉयस अलर्ट शुरू हो गया है।",
-                true,
-                "manager"
-              );
+              const perm = await requestPushPermission();
+              setPushPerm(perm);
+              triggerStaffAlert({
+                title: `${state.hotelSettings.hotelName} Founder Alerts Active`,
+                body: "Push Notifications, Chimes & Hindi Female Voice enabled.",
+                hindiMessage:
+                  "फाउंडर डैशबोर्ड पुश और वॉयस अलर्ट शुरू हो गए हैं।",
+                chimeKind: "manager",
+                soundEnabled: true,
+                tag: "founder-test",
+              });
             }}
             className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full font-semibold text-xs shadow-gold-glow transition ${
-              audioUnlocked
+              audioUnlocked || pushPerm === "granted"
                 ? "bg-emerald-500/20 border border-emerald-400/50 text-emerald-300"
                 : "bg-gold-gradient text-obsidian"
             }`}
           >
-            <Volume2 className="w-4 h-4" />
-            {audioUnlocked ? "Hindi Voice Active" : "Enable Voice Alerts"}
+            <Bell className="w-4 h-4" />
+            {audioUnlocked || pushPerm === "granted"
+              ? "🔔 Push & Sound Active"
+              : "🔔 Enable Push & Sound"}
           </button>
 
           <Link
@@ -196,6 +220,18 @@ export default function FounderPage() {
         >
           <Tag className="w-4 h-4" />
           Menu, Prices, Offers &amp; Coupons
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("hotel-customizer")}
+          className={`px-5 py-2.5 rounded-full text-xs font-semibold flex items-center gap-2 transition ${
+            activeTab === "hotel-customizer"
+              ? "bg-gold-gradient text-obsidian shadow-gold-glow"
+              : "glass-panel text-slate-200"
+          }`}
+        >
+          <Building2 className="w-4 h-4" />
+          Hotel Switcher &amp; Customizer
         </button>
         <button
           type="button"
@@ -372,6 +408,8 @@ export default function FounderPage() {
       )}
 
       {activeTab === "menu-offers" && <MenuAndOfferStudio />}
+
+      {activeTab === "hotel-customizer" && <HotelCustomizerStudio />}
 
       {activeTab === "brandboost" && (
         <div className="space-y-6">

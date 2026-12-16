@@ -660,10 +660,10 @@ export default function Property3DExplorer() {
               <ArrowUpRight className="w-4 h-4" />
             </Link>
             <Link
-              href="/qr-codes"
+              href="/customer?tab=booking"
               className="inline-flex items-center gap-1.5 px-4 py-3 rounded-full glass-hud text-champagne text-xs font-semibold hover:border-gold transition"
             >
-              <QrCode className="w-4 h-4 text-gold" /> QR Standee
+              <BedDouble className="w-4 h-4 text-gold" /> Book Stay / Event
             </Link>
           </div>
         </div>

@@ -9,9 +9,17 @@ export async function POST(req: Request) {
       order: TapServeOrder;
       hotelName?: string;
       city?: string;
+      phone?: string;
+      email?: string;
     };
 
-    const { order, hotelName = "The Grand Barso", city = "Rajasthan Heritage Sanctuary" } = body;
+    const {
+      order,
+      hotelName = "The Grand Barso",
+      city = "NH-21, Agra-Jaipur Road, Bharatpur, Rajasthan",
+      phone = "+91 98290 45108",
+      email = "concierge@grandbarso.in",
+    } = body;
 
     if (!order || !order.id) {
       return NextResponse.json(
@@ -21,7 +29,7 @@ export async function POST(req: Request) {
     }
 
     const toEmail = order.guestEmail?.trim() || "guest@grandbarso.in";
-    const doc = buildTapServeInvoicePdf(order, hotelName, city);
+    const doc = buildTapServeInvoicePdf(order, hotelName, city, phone, email);
     const pdfArrayBuffer = doc.output("arraybuffer");
     const pdfBase64 = Buffer.from(pdfArrayBuffer).toString("base64");
 
