@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Crown, Mail, MapPin, MessageCircle, Star } from "lucide-react";
+import { Crown, Mail, MapPin, Phone, Star } from "lucide-react";
 import { useTapServe } from "@/context/TapServeContext";
 
 const STAFF_PREFIXES = [
@@ -93,106 +93,97 @@ export default function Footer() {
     );
   }
 
-  // "The Wok" Ivory / Heritage Crimson / Gold Public Footer
+  // Clean White + Soft Blush Public Footer (tkwebsolutions.in Brand Theme)
   return (
-    <footer className="border-t border-[#C6A65A]/45 bg-[#9E1B32] text-white py-12 no-print">
+    <footer className="border-t border-[#FECDD3] bg-[#FFF7F8] text-[#111827] py-12 no-print">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-8">
-        <div className="grid md:grid-cols-12 gap-8 items-start">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
           <div className="md:col-span-6 space-y-3">
             <div className="flex flex-wrap items-center gap-2.5">
-              <Crown className="w-5 h-5 text-[#EAD9A6]" />
-              <span className="font-serif text-2xl font-bold text-white">
+              <div className="w-8 h-8 rounded-xl bg-[#E11D48] flex items-center justify-center">
+                <Crown className="w-4 h-4 text-white" />
+              </div>
+              <span className="font-serif text-xl sm:text-2xl font-bold text-[#111827]">
                 {hotel.hotelName}
               </span>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/15 border border-[#EAD9A6]/40 text-[11px] text-[#EAD9A6] font-semibold">
-                <Star className="w-3 h-3 fill-[#EAD9A6] text-[#EAD9A6]" />
-                {hotel.googleRating} ({hotel.reviewCount}+ Reviews)
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FFF1F2] border border-[#FECDD3] text-[11px] text-[#BE123C] font-semibold">
+                <Star className="w-3 h-3 fill-[#E11D48] text-[#E11D48]" />
+                {hotel.googleRating} ★ ({hotel.reviewCount}+ Reviews)
               </span>
             </div>
-            <p className="text-xs text-[#FAF6EE]/85 leading-relaxed max-w-md">
+            <p className="text-xs sm:text-sm text-[#475569] leading-relaxed max-w-md">
               {hotel.tagline}
             </p>
-            <div className="flex flex-wrap items-center gap-4 text-xs text-[#FAF6EE] pt-1">
+            <div className="flex flex-wrap items-center gap-4 text-xs text-[#475569] pt-1">
               <span className="inline-flex items-center gap-1.5">
-                <MapPin className="w-3.5 h-3.5 text-[#EAD9A6]" />
+                <MapPin className="w-3.5 h-3.5 text-[#E11D48]" />
                 {hotel.address}
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <MessageCircle className="w-3.5 h-3.5 text-[#EAD9A6]" />
+                <Phone className="w-3.5 h-3.5 text-[#E11D48]" />
                 {hotel.phone}
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <Mail className="w-3.5 h-3.5 text-[#EAD9A6]" />
+                <Mail className="w-3.5 h-3.5 text-[#E11D48]" />
                 {hotel.email}
               </span>
             </div>
           </div>
 
           <div className="md:col-span-6 grid grid-cols-2 gap-6 text-xs">
-            <div className="space-y-2">
-              <div className="text-[#EAD9A6] font-bold uppercase tracking-wider text-[11px]">
-                Culinary &amp; Stay
+            <div className="space-y-2.5">
+              <div className="text-[#E11D48] font-bold uppercase tracking-wider text-[11px]">
+                Explore Hospitality
               </div>
-              <div className="flex flex-col gap-1.5 text-[#FAF6EE]/90">
-                <Link href="/#set-your-table" className="hover:text-[#EAD9A6] transition">
-                  Set Your Own Table
+              <div className="flex flex-col gap-2 text-[#475569]">
+                <Link href="/#menu-thali" className="hover:text-[#E11D48] transition">
+                  Menu &amp; Royal Thali Builder
                 </Link>
-                <Link href="/#menu-flipbook" className="hover:text-[#EAD9A6] transition">
-                  3D Interactive Menu Book
+                <Link href="/#rooms-showcase" className="hover:text-[#E11D48] transition">
+                  Luxury Suites &amp; Direct Booking
                 </Link>
-                <Link href="/#property-3d" className="hover:text-[#EAD9A6] transition">
-                  360° Property Tour &amp; Suites
+                <Link href="/#table-view" className="hover:text-[#E11D48] transition">
+                  Table &amp; Property Photo View
                 </Link>
-                <Link href="/customer?tab=loyalty" className="hover:text-[#EAD9A6] transition">
-                  My Loyalty &amp; Live Orders
+                <Link href="/customer?table=T1" className="hover:text-[#E11D48] transition">
+                  My Orders &amp; Loyalty Card
                 </Link>
               </div>
             </div>
-            <div className="space-y-2">
-              <div className="text-[#EAD9A6] font-bold uppercase tracking-wider text-[11px]">
-                Heritage Specifications
+
+            <div className="space-y-2.5">
+              <div className="text-[#E11D48] font-bold uppercase tracking-wider text-[11px]">
+                Property Highlights
               </div>
-              <div className="text-[#FAF6EE]/90 space-y-1.5 text-[11px]">
+              <div className="text-[#475569] space-y-1.5 text-xs">
                 <div>
                   Luxury Rooms:{" "}
-                  <strong className="text-[#EAD9A6]">{hotel.roomsCount} Suites</strong>
+                  <strong className="text-[#111827]">{hotel.roomsCount} Suites</strong>
                 </div>
                 <div>
-                  Wedding &amp; Banquet:{" "}
-                  <strong className="text-[#EAD9A6]">{hotel.lawnCapacity}</strong>
+                  Wedding Lawn:{" "}
+                  <strong className="text-[#111827]">{hotel.lawnCapacity} Guests</strong>
                 </div>
                 <div>
-                  Direct Benefit:{" "}
-                  <strong className="text-white">0% OTA Fee • Best Rate</strong>
-                </div>
-                <div>
-                  Promo Codes:{" "}
-                  <strong className="text-[#EAD9A6]">BARSO5 / WELCOME10</strong>
+                  Direct Booking:{" "}
+                  <strong className="text-[#E11D48]">0% OTA Fee • 5% Off</strong>
                 </div>
               </div>
             </div>
           </div>
         </div>
 
-        <div className="pt-5 border-t border-white/20 flex flex-wrap items-center justify-between gap-3 text-[11px] text-[#FAF6EE]/75">
+        <div className="border-t border-[#FECDD3] pt-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#475569]">
           <div>
-            &copy; {new Date().getFullYear()} {hotel.hotelName}. Crafted by{" "}
-            <span className="text-[#EAD9A6] font-semibold">TK Web Solutions</span>.
+            &copy; {new Date().getFullYear()} {hotel.hotelName} • Powered by{" "}
+            <span className="text-[#E11D48] font-semibold">TK Web Solutions</span>
           </div>
-          <div className="flex items-center gap-4">
-            <Link
-              href="/admin"
-              className="text-[#EAD9A6]/75 hover:text-white transition font-medium"
-            >
-              Command Dashboard
-            </Link>
-            <Link
-              href="/staff"
-              className="text-[#EAD9A6]/75 hover:text-white transition font-medium"
-            >
-              Staff Portal
-            </Link>
-          </div>
+          <Link
+            href="/staff"
+            className="text-[11px] text-[#475569] hover:text-[#E11D48] transition font-medium"
+          >
+            Staff Portal
+          </Link>
         </div>
       </div>
     </footer>

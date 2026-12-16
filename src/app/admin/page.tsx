@@ -7,7 +7,6 @@ import { QRCodeSVG } from "qrcode.react";
 import {
   Activity,
   ArrowRight,
-  Award,
   BarChart3,
   BedDouble,
   Bell,
@@ -22,7 +21,6 @@ import {
   ExternalLink,
   Flame,
   LayoutDashboard,
-  Mail,
   Menu,
   MessageCircle,
   Play,
@@ -32,7 +30,6 @@ import {
   Search,
   Settings,
   Tag,
-  TrendingUp,
   Users,
   UtensilsCrossed,
   X,
@@ -292,19 +289,22 @@ export default function AdminDashboardPage() {
     label: string;
     icon: React.ComponentType<{ className?: string }>;
     badge?: number;
-  }[] = [
-    { key: "overview", label: "Overview", icon: LayoutDashboard },
-    { key: "analytics", label: "Analytics", icon: BarChart3 },
-    { key: "bookings", label: "Bookings", icon: CalendarCheck, badge: state.bookings.filter((b) => b.status === "pending").length },
-    { key: "rooms", label: "Rooms", icon: BedDouble },
-    { key: "manager", label: "Live Orders (Mgr)", icon: UtensilsCrossed, badge: pendingCount },
-    { key: "kitchen", label: "Kitchen KDS", icon: ChefHat, badge: kitchenCount },
-    { key: "waiter", label: "Waiter Queue", icon: BellRing, badge: waiterReadyCount },
-    { key: "guests", label: "Guests CRM", icon: Users },
-    { key: "coupons", label: "Coupons & 105", icon: Tag },
-    { key: "qr", label: "QR Code Studio", icon: QrCode },
-    { key: "settings", label: "Settings", icon: Settings },
-  ];
+  }[] = useMemo(
+    () => [
+      { key: "overview", label: "Overview", icon: LayoutDashboard },
+      { key: "analytics", label: "Analytics", icon: BarChart3 },
+      { key: "bookings", label: "Bookings", icon: CalendarCheck, badge: state.bookings.filter((b) => b.status === "pending").length },
+      { key: "rooms", label: "Rooms", icon: BedDouble },
+      { key: "manager", label: "Live Orders (Mgr)", icon: UtensilsCrossed, badge: pendingCount },
+      { key: "kitchen", label: "Kitchen KDS", icon: ChefHat, badge: kitchenCount },
+      { key: "waiter", label: "Waiter Queue", icon: BellRing, badge: waiterReadyCount },
+      { key: "guests", label: "Guests CRM", icon: Users },
+      { key: "coupons", label: "Coupons & 105", icon: Tag },
+      { key: "qr", label: "QR Code Studio", icon: QrCode },
+      { key: "settings", label: "Settings", icon: Settings },
+    ],
+    [state.bookings, pendingCount, kitchenCount, waiterReadyCount]
+  );
 
   const handleRoleSwitch = (nextRole: AdminRole) => {
     setRole(nextRole);
@@ -339,7 +339,7 @@ export default function AdminDashboardPage() {
       )
       .slice(0, 4);
     return { modMatches, orderMatches, guestMatches };
-  }, [searchTerm, state.orders, state.guests]);
+  }, [searchTerm, navItems, state.orders, state.guests]);
 
   return (
     <div className="min-h-screen bg-[#0B0D12] text-slate-100 flex">

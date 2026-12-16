@@ -89,6 +89,7 @@ export default function AdminEntryGate({
   return (
     <div className="fixed inset-0 z-50 bg-[#0B0D12] text-white flex items-center justify-center overflow-hidden">
       {/* Full-bleed Twilight Heritage Palace Background */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={heroImageUrl || "/images/rajasthan_palace_lake_sunset_1796801668529.jpg"}
         alt={hotelName}

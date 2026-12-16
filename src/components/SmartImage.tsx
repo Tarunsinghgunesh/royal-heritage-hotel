@@ -1,48 +1,56 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 
 interface SmartImageProps {
   src: string;
   alt: string;
   className?: string;
+  fallbackSrc?: string;
   fallbackGradient?: string;
 }
+
+const DEFAULT_LOCAL_FALLBACK = "/images/fine_dining_1796797395079.jpg";
 
 export default function SmartImage({
   src,
   alt,
   className = "w-full h-full object-cover",
-  fallbackGradient = "linear-gradient(135deg, #1b1408 0%, #0b1222 55%, #070b14 100%)",
+  fallbackSrc = DEFAULT_LOCAL_FALLBACK,
+  fallbackGradient = "linear-gradient(135deg, #FFF1F2 0%, #FFE4E6 55%, #FECDD3 100%)",
 }: SmartImageProps) {
+  const [currentSrc, setCurrentSrc] = useState(src || fallbackSrc);
   const [errored, setErrored] = useState(false);
 
-  if (errored || !src) {
+  useEffect(() => {
+    setCurrentSrc(src || fallbackSrc);
+    setErrored(false);
+  }, [src, fallbackSrc]);
+
+  if (errored || !currentSrc) {
     return (
       <div
         role="img"
         aria-label={alt}
         className={`relative overflow-hidden ${className}`}
         style={{ background: fallbackGradient }}
-      >
-        <div
-          className="absolute inset-0 opacity-25"
-          style={{
-            backgroundImage:
-              "radial-gradient(circle at 25% 25%, rgba(212,175,55,0.45), transparent 60%)",
-          }}
-        />
-      </div>
+      />
     );
   }
 
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={src}
+      src={currentSrc}
       alt={alt}
       loading="lazy"
-      onError={() => setErrored(true)}
+      onError={() => {
+        if (currentSrc !== fallbackSrc && fallbackSrc) {
+          setCurrentSrc(fallbackSrc);
+        } else {
+          setErrored(true);
+        }
+      }}
       className={className}
     />
   );

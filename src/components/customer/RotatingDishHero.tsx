@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowRight,
@@ -59,6 +58,7 @@ export default function RotatingDishHero() {
     <section className="relative overflow-hidden bg-crimson-gradient text-white border-b-4 border-[#C6A65A]">
       {/* Subtle Heritage Palace Texture & Ambient Glows */}
       <div className="absolute inset-0 pointer-events-none opacity-18">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={hotel.heroImageUrl || "/images/palace-hero.jpg"}
           alt={hotel.hotelName}

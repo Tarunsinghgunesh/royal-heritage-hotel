@@ -13,10 +13,10 @@ import {
   Download,
   ExternalLink,
   ShieldCheck,
-  Compass,
   UtensilsCrossed,
-  BookOpen,
-  Award,
+  BedDouble,
+  Camera,
+  Receipt,
   TrendingUp,
 } from "lucide-react";
 import { useTapServe } from "@/context/TapServeContext";
@@ -110,67 +110,63 @@ export default function Navbar() {
   const cartCount = Object.values(guestCart).reduce((s, q) => s + q, 0);
 
   // =========================================================================
-  // 1. PUBLIC CUSTOMER NAVBAR ("The Wok" Ivory / Heritage Crimson / Gold)
-  // Zero staff/admin links!
+  // 1. CLEAN CUSTOMER NAVBAR (Sticky White + Blur • Rose + Crimson Accents)
+  // Zero staff/admin/customize clutter!
   // =========================================================================
   if (!isStaffRoute) {
     const publicLinks = [
       {
-        href: "/#set-your-table",
-        label: "Set Your Table",
+        href: "/#menu-thali",
+        label: "Menu & Thali",
         icon: UtensilsCrossed,
       },
       {
-        href: "/#menu-flipbook",
-        label: "Menu Flip-Book",
-        icon: BookOpen,
+        href: "/#rooms-showcase",
+        label: "Rooms",
+        icon: BedDouble,
       },
       {
-        href: "/#property-3d",
-        label: "3D & Rooms",
-        icon: Compass,
+        href: "/#table-view",
+        label: "Table View",
+        icon: Camera,
       },
       {
         href: "/customer?table=T1",
-        label: cartCount > 0 ? `Order (${cartCount})` : "Order & Checkout",
-        icon: UtensilsCrossed,
+        label: cartCount > 0 ? `My Orders (${cartCount})` : "My Orders",
+        icon: Receipt,
         highlight: pathname.startsWith("/customer"),
-      },
-      {
-        href: "/customer?tab=loyalty",
-        label: "Loyalty",
-        icon: Award,
       },
     ];
 
     return (
-      <header className="sticky top-0 z-40 border-b border-[#C6A65A]/45 bg-[#FAF6EE]/95 backdrop-blur-xl shadow-sm no-print">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-3 group shrink-0">
-            <div className="w-10 h-10 rounded-full bg-[#9E1B32] border-2 border-[#C6A65A] flex items-center justify-center shadow-gold-glow group-hover:scale-105 transition overflow-hidden">
+      <header className="sticky top-0 z-40 border-b border-[#FECDD3] bg-white/95 backdrop-blur-xl shadow-sm no-print">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          <Link href="/" className="flex items-center gap-3 group shrink-0 min-w-0">
+            <div className="w-10 h-10 rounded-2xl bg-[#E11D48] border border-[#FECDD3] flex items-center justify-center shadow-sm group-hover:bg-[#BE123C] transition overflow-hidden shrink-0">
               {hotel.logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={hotel.logoUrl}
                   alt={hotel.hotelName}
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <Crown className="w-5 h-5 text-[#EAD9A6]" />
+                <Crown className="w-5 h-5 text-white" />
               )}
             </div>
-            <div>
-              <div className="font-serif text-base sm:text-lg font-bold tracking-wide text-[#111827] leading-tight">
+            <div className="min-w-0">
+              <div className="font-serif text-base sm:text-lg font-bold tracking-tight text-[#111827] leading-tight truncate">
                 {hotel.hotelName}
               </div>
-              <div className="text-[10px] sm:text-[11px] text-[#9E1B32] font-semibold truncate max-w-[190px] sm:max-w-[290px]">
+              <div className="text-[11px] text-[#E11D48] font-medium truncate max-w-[180px] sm:max-w-[300px]">
                 {hotel.address}
               </div>
             </div>
           </Link>
 
           <nav
-            aria-label="Guest Navigation"
-            className="hidden lg:flex items-center gap-1 p-1 rounded-full bg-white border border-[#C6A65A]/40 shadow-sm"
+            aria-label="Customer Navigation"
+            className="hidden md:flex items-center gap-1.5"
           >
             {publicLinks.map((link) => {
               const Icon = link.icon;
@@ -178,10 +174,10 @@ export default function Navbar() {
                 <Link
                   key={link.label}
                   href={link.href}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5 whitespace-nowrap ${
+                  className={`px-4 py-2 rounded-full text-xs font-semibold transition flex items-center gap-1.5 whitespace-nowrap ${
                     link.highlight
-                      ? "bg-[#9E1B32] text-white shadow-crimson-glow"
-                      : "text-[#111827] hover:text-[#9E1B32] hover:bg-[#FAF6EE]"
+                      ? "bg-[#E11D48] hover:bg-[#BE123C] text-white shadow-sm"
+                      : "text-[#475569] hover:text-[#E11D48] hover:bg-[#FFF1F2]"
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -194,7 +190,7 @@ export default function Navbar() {
           <button
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
-            className="lg:hidden p-2 rounded-xl border border-[#C6A65A]/50 bg-white text-[#9E1B32] hover:bg-[#FAF6EE]"
+            className="md:hidden p-2 rounded-xl border border-[#FECDD3] bg-[#FFF1F2] text-[#E11D48] hover:bg-[#FFE4E6] transition"
             aria-label="Toggle Menu"
           >
             {mobileMenuOpen ? (
@@ -206,7 +202,7 @@ export default function Navbar() {
         </div>
 
         {mobileMenuOpen && (
-          <div className="lg:hidden border-t border-[#C6A65A]/30 bg-white px-4 py-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div className="md:hidden border-t border-[#FECDD3] bg-white px-4 py-3 grid grid-cols-2 gap-2">
             {publicLinks.map((link) => {
               const Icon = link.icon;
               return (
@@ -214,14 +210,14 @@ export default function Navbar() {
                   key={link.label}
                   href={link.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 border ${
+                  className={`px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 border transition ${
                     link.highlight
-                      ? "bg-[#9E1B32] text-white border-[#9E1B32]"
-                      : "bg-[#FAF6EE] text-[#111827] border-[#C6A65A]/40"
+                      ? "bg-[#E11D48] text-white border-[#E11D48]"
+                      : "bg-[#FFF1F2] text-[#111827] border-[#FECDD3] hover:bg-[#FFE4E6]"
                   }`}
                 >
-                  <Icon className="w-4 h-4" />
-                  {link.label}
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span className="truncate">{link.label}</span>
                 </Link>
               );
             })}
@@ -244,6 +240,7 @@ export default function Navbar() {
           <Link href={role.homeHref} className="flex items-center gap-2.5 group shrink-0">
             <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#161922] border border-[#F59E0B]/50 flex items-center justify-center shadow-amber-glow group-hover:scale-105 transition overflow-hidden">
               {hotel.logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={hotel.logoUrl}
                   alt={hotel.hotelName}
