@@ -35,7 +35,6 @@ export default function MenuAndOfferStudio() {
     toggleFormula105,
   } = useTapServe();
 
-  // New Menu Item form
   const [dishName, setDishName] = useState("");
   const [dishCat, setDishCat] =
     useState<TapServeMenuItem["category"]>("Royal Starters");
@@ -45,10 +44,8 @@ export default function MenuAndOfferStudio() {
   const [dishPhoto, setDishPhoto] = useState(PHOTO_PRESETS[0].url);
   const [dishDesc, setDishDesc] = useState("");
 
-  // Price & Offer inline drafts
   const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>({});
 
-  // Coupon form
   const [newCode, setNewCode] = useState("");
   const [newType, setNewType] = useState<"percent" | "flat">("percent");
   const [newVal, setNewVal] = useState(15);
@@ -63,7 +60,7 @@ export default function MenuAndOfferStudio() {
       category: dishCat,
       description:
         dishDesc.trim() ||
-        "Freshly prepared by The Grand Barso royal culinary team.",
+        "Freshly prepared by our royal culinary team.",
       price: Math.max(50, Number(dishPrice) || 450),
       offerPercent: Math.max(0, Math.min(80, Number(dishOffer) || 0)),
       isVeg: dishVeg,
@@ -99,11 +96,11 @@ export default function MenuAndOfferStudio() {
 
   return (
     <div className="grid lg:grid-cols-12 gap-6">
-      {/* Left 7 Cols: Full Menu CRUD (Add, Delete, Price Edit, Per-Item Offer) */}
+      {/* Left 7 Cols: Full Menu CRUD */}
       <div className="lg:col-span-7 glass-panel rounded-3xl p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-serif text-xl sm:text-2xl text-champagne flex items-center gap-2">
-            <UtensilsCrossed className="w-5 h-5 text-gold" />
+          <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#3B0714] flex items-center gap-2">
+            <UtensilsCrossed className="w-5 h-5 text-rose-700" />
             Menu, Price &amp; Offer Studio ({state.menu.length} Dishes)
           </h2>
           <button
@@ -111,8 +108,8 @@ export default function MenuAndOfferStudio() {
             onClick={toggleFormula105}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition ${
               state.formula105Enabled
-                ? "bg-emerald-500/20 border-emerald-400/50 text-emerald-300"
-                : "bg-white/5 border-white/15 text-slate-400"
+                ? "bg-emerald-50 border-emerald-300 text-emerald-800"
+                : "bg-rose-50 border-rose-200 text-[#6B2135]"
             }`}
           >
             105/110 Direct 5% Offer: {state.formula105Enabled ? "ON" : "OFF"}
@@ -122,9 +119,9 @@ export default function MenuAndOfferStudio() {
         {/* Add New Dish Form */}
         <form
           onSubmit={handleAddDish}
-          className="rounded-2xl bg-obsidian/85 border border-gold/30 p-4 space-y-3"
+          className="rounded-2xl bg-rose-50/75 border border-rose-200 p-4 space-y-3"
         >
-          <div className="text-xs font-bold uppercase tracking-wider text-gold flex items-center gap-1.5">
+          <div className="text-xs font-bold uppercase tracking-wider text-rose-700 flex items-center gap-1.5">
             <Plus className="w-3.5 h-3.5" /> Add New Dish to Live Menu
           </div>
           <div className="grid sm:grid-cols-3 gap-2.5">
@@ -134,14 +131,14 @@ export default function MenuAndOfferStudio() {
               value={dishName}
               onChange={(e) => setDishName(e.target.value)}
               placeholder="Dish Name (e.g. Royal Thali)"
-              className="sm:col-span-2 rounded-xl bg-midnight border border-gold/25 px-3 py-2 text-xs text-white"
+              className="sm:col-span-2 rounded-xl bg-white border border-rose-200 px-3 py-2 text-xs text-[#3B0714]"
             />
             <select
               value={dishCat}
               onChange={(e) =>
                 setDishCat(e.target.value as TapServeMenuItem["category"])
               }
-              className="rounded-xl bg-midnight border border-gold/25 px-3 py-2 text-xs text-white"
+              className="rounded-xl bg-white border border-rose-200 px-3 py-2 text-xs text-[#3B0714]"
             >
               <option value="Royal Starters">Royal Starters</option>
               <option value="Main Course">Main Course</option>
@@ -153,7 +150,7 @@ export default function MenuAndOfferStudio() {
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             <div>
-              <label className="block text-[10px] text-slate-400 mb-1">
+              <label className="block text-[10px] text-[#6B2135] font-medium mb-1">
                 Price (₹)
               </label>
               <input
@@ -161,11 +158,11 @@ export default function MenuAndOfferStudio() {
                 min={50}
                 value={dishPrice}
                 onChange={(e) => setDishPrice(Number(e.target.value))}
-                className="w-full rounded-xl bg-midnight border border-gold/25 px-2.5 py-2 text-xs text-gold font-bold"
+                className="w-full rounded-xl bg-white border border-rose-200 px-2.5 py-2 text-xs text-rose-800 font-bold"
               />
             </div>
             <div>
-              <label className="block text-[10px] text-slate-400 mb-1">
+              <label className="block text-[10px] text-[#6B2135] font-medium mb-1">
                 Offer (% Off)
               </label>
               <input
@@ -174,30 +171,30 @@ export default function MenuAndOfferStudio() {
                 max={75}
                 value={dishOffer}
                 onChange={(e) => setDishOffer(Number(e.target.value))}
-                className="w-full rounded-xl bg-midnight border border-gold/25 px-2.5 py-2 text-xs text-emerald-300 font-bold"
+                className="w-full rounded-xl bg-white border border-rose-200 px-2.5 py-2 text-xs text-emerald-700 font-bold"
               />
             </div>
             <div>
-              <label className="block text-[10px] text-slate-400 mb-1">
+              <label className="block text-[10px] text-[#6B2135] font-medium mb-1">
                 Diet Type
               </label>
               <select
                 value={dishVeg ? "veg" : "non-veg"}
                 onChange={(e) => setDishVeg(e.target.value === "veg")}
-                className="w-full rounded-xl bg-midnight border border-gold/25 px-2.5 py-2 text-xs text-white"
+                className="w-full rounded-xl bg-white border border-rose-200 px-2.5 py-2 text-xs text-[#3B0714]"
               >
                 <option value="veg">● Pure Veg</option>
                 <option value="non-veg">▲ Non-Veg</option>
               </select>
             </div>
             <div>
-              <label className="block text-[10px] text-slate-400 mb-1">
+              <label className="block text-[10px] text-[#6B2135] font-medium mb-1">
                 Photo Style
               </label>
               <select
                 value={dishPhoto}
                 onChange={(e) => setDishPhoto(e.target.value)}
-                className="w-full rounded-xl bg-midnight border border-gold/25 px-2.5 py-2 text-xs text-white"
+                className="w-full rounded-xl bg-white border border-rose-200 px-2.5 py-2 text-xs text-[#3B0714]"
               >
                 {PHOTO_PRESETS.map((p) => (
                   <option key={p.url} value={p.url}>
@@ -214,18 +211,18 @@ export default function MenuAndOfferStudio() {
               value={dishDesc}
               onChange={(e) => setDishDesc(e.target.value)}
               placeholder="Short description..."
-              className="flex-1 rounded-xl bg-midnight border border-gold/25 px-3 py-2 text-xs text-white"
+              className="flex-1 rounded-xl bg-white border border-rose-200 px-3 py-2 text-xs text-[#3B0714]"
             />
             <button
               type="submit"
-              className="px-5 py-2 rounded-xl bg-gold-gradient text-obsidian font-semibold text-xs shadow-gold-glow shrink-0"
+              className="px-5 py-2 rounded-xl bg-gold-gradient text-white font-semibold text-xs shadow-gold-glow shrink-0"
             >
               + Add Dish Live
             </button>
           </div>
         </form>
 
-        {/* Live Menu Items List (Edit Price / Offer / Stock / Delete) */}
+        {/* Live Menu Items List */}
         <div className="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
           {state.menu.map((item) => {
             const draftVal = priceDrafts[item.id] ?? String(item.price);
@@ -233,25 +230,25 @@ export default function MenuAndOfferStudio() {
             return (
               <div
                 key={item.id}
-                className="rounded-2xl bg-obsidian/80 border border-white/10 p-3 flex flex-wrap items-center justify-between gap-3 text-xs"
+                className="rounded-2xl bg-white border border-rose-200 p-3 flex flex-wrap items-center justify-between gap-3 text-xs shadow-sm"
               >
                 <div className="min-w-[160px] flex-1">
                   <div className="flex items-center gap-2">
                     <span
                       className={`w-2 h-2 rounded-full ${
-                        item.isVeg ? "bg-emerald-400" : "bg-rose-500"
+                        item.isVeg ? "bg-emerald-600" : "bg-rose-600"
                       }`}
                     />
-                    <span className="font-semibold text-white truncate">
+                    <span className="font-bold text-[#3B0714] truncate">
                       {item.name}
                     </span>
                     {itemOffer > 0 && (
-                      <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-300 text-emerald-800 text-[10px] font-bold">
                         {itemOffer}% OFF
                       </span>
                     )}
                   </div>
-                  <div className="text-[10px] text-slate-400 mt-0.5">
+                  <div className="text-[10px] text-[#6B2135] mt-0.5">
                     {item.category} • Current: {formatINR(item.price)}
                   </div>
                 </div>
@@ -265,13 +262,13 @@ export default function MenuAndOfferStudio() {
                       updateMenuPrice(item.id, next);
                       setPriceDrafts((p) => ({ ...p, [item.id]: String(next) }));
                     }}
-                    className="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-slate-200 text-[10px] font-bold"
+                    className="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-800 text-[10px] font-bold"
                     title="Decrease ₹50"
                   >
                     -₹50
                   </button>
                   <div className="relative">
-                    <IndianRupee className="w-3 h-3 text-gold absolute left-1.5 top-1/2 -translate-y-1/2" />
+                    <IndianRupee className="w-3 h-3 text-rose-700 absolute left-1.5 top-1/2 -translate-y-1/2" />
                     <input
                       type="number"
                       value={draftVal}
@@ -285,7 +282,7 @@ export default function MenuAndOfferStudio() {
                         const val = Number(priceDrafts[item.id]);
                         if (val > 0) updateMenuPrice(item.id, val);
                       }}
-                      className="w-20 rounded-lg bg-midnight border border-gold/30 pl-5 pr-1.5 py-1 text-xs text-gold font-bold"
+                      className="w-20 rounded-lg bg-rose-50/70 border border-rose-300 pl-5 pr-1.5 py-1 text-xs text-rose-800 font-bold"
                     />
                   </div>
                   <button
@@ -295,28 +292,28 @@ export default function MenuAndOfferStudio() {
                       updateMenuPrice(item.id, next);
                       setPriceDrafts((p) => ({ ...p, [item.id]: String(next) }));
                     }}
-                    className="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-slate-200 text-[10px] font-bold"
+                    className="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-800 text-[10px] font-bold"
                     title="Increase ₹50"
                   >
                     +₹50
                   </button>
 
                   {/* Per-Dish Offer % */}
-                  <div className="inline-flex items-center gap-1 bg-midnight border border-emerald-500/30 rounded-lg px-1.5 py-0.5">
-                    <Percent className="w-3 h-3 text-emerald-400" />
+                  <div className="inline-flex items-center gap-1 bg-emerald-50 border border-emerald-300 rounded-lg px-1.5 py-0.5">
+                    <Percent className="w-3 h-3 text-emerald-700" />
                     <select
                       value={itemOffer}
                       onChange={(e) =>
                         updateMenuOffer(item.id, Number(e.target.value))
                       }
-                      className="bg-transparent text-[10px] text-emerald-300 font-bold focus:outline-none"
+                      className="bg-transparent text-[10px] text-emerald-800 font-bold focus:outline-none"
                     >
-                      <option value={0} className="bg-obsidian">No Offer</option>
-                      <option value={5} className="bg-obsidian">5% Off</option>
-                      <option value={10} className="bg-obsidian">10% Off</option>
-                      <option value={15} className="bg-obsidian">15% Off</option>
-                      <option value={20} className="bg-obsidian">20% Off</option>
-                      <option value={25} className="bg-obsidian">25% Off</option>
+                      <option value={0} className="bg-white">No Offer</option>
+                      <option value={5} className="bg-white">5% Off</option>
+                      <option value={10} className="bg-white">10% Off</option>
+                      <option value={15} className="bg-white">15% Off</option>
+                      <option value={20} className="bg-white">20% Off</option>
+                      <option value={25} className="bg-white">25% Off</option>
                     </select>
                   </div>
 
@@ -324,10 +321,10 @@ export default function MenuAndOfferStudio() {
                   <button
                     type="button"
                     onClick={() => toggleMenuAvailability(item.id)}
-                    className={`px-2.5 py-1 rounded-lg text-[10px] font-bold ${
+                    className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border ${
                       item.available
-                        ? "bg-emerald-500/20 text-emerald-300"
-                        : "bg-rose-500/20 text-rose-300"
+                        ? "bg-emerald-50 border-emerald-300 text-emerald-800"
+                        : "bg-rose-100 border-rose-300 text-rose-800"
                     }`}
                   >
                     {item.available ? "In Stock" : "Sold Out"}
@@ -337,7 +334,7 @@ export default function MenuAndOfferStudio() {
                   <button
                     type="button"
                     onClick={() => deleteMenuItem(item.id)}
-                    className="p-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 transition"
+                    className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 transition"
                     title="Delete Dish"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -351,11 +348,11 @@ export default function MenuAndOfferStudio() {
 
       {/* Right 5 Cols: Live Coupon Code Generator */}
       <div className="lg:col-span-5 glass-panel rounded-3xl p-5 sm:p-6 space-y-4">
-        <h2 className="font-serif text-xl sm:text-2xl text-champagne flex items-center gap-2">
-          <Tag className="w-5 h-5 text-gold" />
+        <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#3B0714] flex items-center gap-2">
+          <Tag className="w-5 h-5 text-rose-700" />
           Live Coupon &amp; Discount Creator
         </h2>
-        <p className="text-xs text-slate-400">
+        <p className="text-xs text-[#6B2135]">
           Create or pause any promo code here—guests can apply it immediately on <strong>/customer</strong>.
         </p>
 
@@ -367,14 +364,14 @@ export default function MenuAndOfferStudio() {
               value={newCode}
               onChange={(e) => setNewCode(e.target.value)}
               placeholder="CODE (ROYAL20)"
-              className="rounded-xl bg-obsidian border border-gold/30 px-2.5 py-2 text-xs text-white uppercase"
+              className="rounded-xl bg-white border border-rose-200 px-2.5 py-2 text-xs text-[#3B0714] uppercase"
             />
             <select
               value={newType}
               onChange={(e) =>
                 setNewType(e.target.value as "percent" | "flat")
               }
-              className="rounded-xl bg-obsidian border border-gold/30 px-2 py-2 text-xs text-white"
+              className="rounded-xl bg-white border border-rose-200 px-2 py-2 text-xs text-[#3B0714]"
             >
               <option value="percent">% Off</option>
               <option value="flat">Flat ₹ Off</option>
@@ -385,7 +382,7 @@ export default function MenuAndOfferStudio() {
               value={newVal}
               onChange={(e) => setNewVal(Number(e.target.value))}
               placeholder="Value"
-              className="rounded-xl bg-obsidian border border-gold/30 px-2.5 py-2 text-xs text-white"
+              className="rounded-xl bg-white border border-rose-200 px-2.5 py-2 text-xs text-[#3B0714]"
             />
           </div>
           <div className="grid grid-cols-2 gap-2">
@@ -395,19 +392,19 @@ export default function MenuAndOfferStudio() {
               value={newMin}
               onChange={(e) => setNewMin(Number(e.target.value))}
               placeholder="Min Order ₹"
-              className="rounded-xl bg-obsidian border border-gold/30 px-2.5 py-2 text-xs text-white"
+              className="rounded-xl bg-white border border-rose-200 px-2.5 py-2 text-xs text-[#3B0714]"
             />
             <input
               type="text"
               value={newDesc}
               onChange={(e) => setNewDesc(e.target.value)}
               placeholder="Offer label"
-              className="rounded-xl bg-obsidian border border-gold/30 px-2.5 py-2 text-xs text-white"
+              className="rounded-xl bg-white border border-rose-200 px-2.5 py-2 text-xs text-[#3B0714]"
             />
           </div>
           <button
             type="submit"
-            className="w-full py-2.5 rounded-xl bg-gold-gradient text-obsidian font-semibold text-xs flex items-center justify-center gap-1.5 shadow-gold-glow"
+            className="w-full py-2.5 rounded-xl bg-gold-gradient text-white font-semibold text-xs flex items-center justify-center gap-1.5 shadow-gold-glow"
           >
             <Plus className="w-4 h-4" /> Launch Live Coupon
           </button>
@@ -417,18 +414,18 @@ export default function MenuAndOfferStudio() {
           {state.coupons.map((cp) => (
             <div
               key={cp.id}
-              className="rounded-xl bg-obsidian/80 border border-white/10 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs"
+              className="rounded-xl bg-white border border-rose-200 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs shadow-sm"
             >
               <div>
-                <div className="font-mono font-bold text-champagne">
+                <div className="font-mono font-bold text-[#3B0714]">
                   {cp.code} •{" "}
-                  <span className="text-gold">
+                  <span className="text-rose-700">
                     {cp.type === "percent"
                       ? `${cp.value}% OFF`
                       : `₹${cp.value} OFF`}
                   </span>
                 </div>
-                <div className="text-[10px] text-slate-400">
+                <div className="text-[10px] text-[#6B2135]">
                   Min {formatINR(cp.minOrder)} • {cp.description}
                 </div>
               </div>
@@ -436,10 +433,10 @@ export default function MenuAndOfferStudio() {
                 <button
                   type="button"
                   onClick={() => toggleCoupon(cp.id)}
-                  className={`px-2.5 py-1 rounded-lg text-[10px] font-bold ${
+                  className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border ${
                     cp.active
-                      ? "bg-emerald-500/20 text-emerald-300"
-                      : "bg-slate-700 text-slate-300"
+                      ? "bg-emerald-50 border-emerald-300 text-emerald-800"
+                      : "bg-slate-100 border-slate-300 text-slate-600"
                   }`}
                 >
                   {cp.active ? "ACTIVE" : "PAUSED"}
@@ -447,7 +444,7 @@ export default function MenuAndOfferStudio() {
                 <button
                   type="button"
                   onClick={() => deleteCoupon(cp.id)}
-                  className="p-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300"
+                  className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700"
                   aria-label="Delete coupon"
                 >
                   <Trash2 className="w-3.5 h-3.5" />

@@ -3,22 +3,28 @@
 @tailwind utilities;
 
 :root {
-  --bg-navy: #0c1220;
-  --bg-midnight: #121b2f;
-  --royal-gold: #c6a65a;
-  --champagne: #ead9a6;
+  --bg-blush: #fff2f5;
+  --bg-petal: #ffe4eb;
+  --royal-red: #be123c;
+  --rose-red: #e11d48;
+  --velvet-ink: #3b0714;
   --crisp-white: #ffffff;
 }
 
 html {
   scroll-behavior: smooth;
-  background-color: #0c1220;
-  color: #f8f5ef;
+  background-color: #fff2f5;
+  color: #3b0714;
 }
 
 body {
-  background: radial-gradient(circle at 50% 0%, #17223b 0%, #0c1220 45%, #070b14 90%);
-  color: #f8f5ef;
+  background: linear-gradient(
+    180deg,
+    #fff7f9 0%,
+    #ffe6ed 45%,
+    #fff2f5 100%
+  );
+  color: #3b0714;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
 }
@@ -29,37 +35,59 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #0c1220;
+  background: #ffe6ed;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, #8f7434 0%, #c6a65a 50%, #6b5522 100%);
+  background: linear-gradient(180deg, #fb7185 0%, #be123c 55%, #881337 100%);
   border-radius: 999px;
 }
 
 .glass-panel {
-  background: rgba(12, 18, 32, 0.78);
+  background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(22px);
   -webkit-backdrop-filter: blur(22px);
-  border: 1px solid rgba(198, 166, 90, 0.28);
+  border: 1px solid rgba(190, 18, 60, 0.22);
+  box-shadow: 0 18px 42px -18px rgba(159, 18, 57, 0.18);
+  color: #3b0714;
+}
+
+.glass-card {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(255, 240, 244, 0.92) 100%
+  );
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(225, 29, 72, 0.22);
+  box-shadow: 0 18px 40px -16px rgba(190, 18, 60, 0.15);
+  color: #3b0714;
 }
 
 .glass-hud {
-  background: rgba(12, 18, 32, 0.84);
+  background: rgba(92, 8, 30, 0.84);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(234, 217, 166, 0.24);
+  border: 1px solid rgba(255, 228, 235, 0.32);
+  color: #ffffff;
 }
 
 .luxury-white-card {
   background: #ffffff;
-  color: #0c1220;
-  border: 1px solid rgba(198, 166, 90, 0.35);
-  box-shadow: 0 20px 45px -18px rgba(4, 8, 18, 0.45);
+  color: #3b0714;
+  border: 1px solid rgba(225, 29, 72, 0.22);
+  box-shadow: 0 20px 45px -18px rgba(159, 18, 57, 0.16);
 }
 
 .gold-shimmer-text {
-  background: linear-gradient(135deg, #ffffff 0%, #ead9a6 35%, #c6a65a 70%, #9b7d39 100%);
+  background: linear-gradient(
+    135deg,
+    #ffffff 0%,
+    #ffe4e9 38%,
+    #fda4af 74%,
+    #fb7185 100%
+  );
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -75,7 +103,7 @@ body {
 @media print {
   body {
     background: #ffffff !important;
-    color: #0c1220 !important;
+    color: #3b0714 !important;
   }
   .no-print {
     display: none !important;

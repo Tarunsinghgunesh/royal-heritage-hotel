@@ -54,7 +54,7 @@ export default function WhiteLabelModal({ open, onClose }: WhiteLabelModalProps)
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-obsidian/80 backdrop-blur-md p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-rose-950/60 backdrop-blur-md p-4"
         >
           <motion.div
             initial={{ scale: 0.94, opacity: 0, y: 18 }}
@@ -64,18 +64,18 @@ export default function WhiteLabelModal({ open, onClose }: WhiteLabelModalProps)
           >
             <div className="flex items-start justify-between gap-4 mb-5">
               <div>
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gold/15 border border-gold/30 text-champagne text-xs font-medium mb-2">
-                  <Sparkles className="w-3.5 h-3.5 text-gold" />
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium mb-2">
+                  <Sparkles className="w-3.5 h-3.5 text-rose-700" />
                   White-Label Demo Switcher
                 </div>
-                <h3 className="font-serif text-2xl text-white">
+                <h3 className="font-serif text-2xl font-bold text-[#3B0714]">
                   Customize Hotel Brand Live
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={onClose}
-                className="p-2 rounded-full border border-white/10 hover:border-gold/40 text-slate-400 hover:text-white transition"
+                className="p-2 rounded-full border border-rose-200 hover:border-rose-400 text-rose-700 transition"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -89,7 +89,7 @@ export default function WhiteLabelModal({ open, onClose }: WhiteLabelModalProps)
                   setCity("Rajasthan Heritage Sanctuary");
                   setTagline("Luxury 3D AI-View Palace & TapServe Smart Ordering Ecosystem");
                 }}
-                className="text-xs px-2.5 py-1 rounded-lg bg-white/5 hover:bg-gold/15 border border-white/10 text-slate-200 transition"
+                className="text-xs px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-[#3B0714] transition"
               >
                 The Grand Barso
               </button>
@@ -100,7 +100,7 @@ export default function WhiteLabelModal({ open, onClose }: WhiteLabelModalProps)
                   setCity("Udaipur, Rajasthan");
                   setTagline("5-Star Palace Hotel & TapServe Digital Ecosystem");
                 }}
-                className="text-xs px-2.5 py-1 rounded-lg bg-white/5 hover:bg-gold/15 border border-white/10 text-slate-200 transition"
+                className="text-xs px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-[#3B0714] transition"
               >
                 The Royal Heritage
               </button>
@@ -108,50 +108,50 @@ export default function WhiteLabelModal({ open, onClose }: WhiteLabelModalProps)
 
             <form onSubmit={handleSave} className="space-y-4">
               <div>
-                <label className="flex items-center gap-1.5 text-xs font-medium text-champagne mb-1.5">
-                  <Building2 className="w-3.5 h-3.5 text-gold" /> Hotel Name
+                <label className="flex items-center gap-1.5 text-xs font-semibold text-[#5E1929] mb-1.5">
+                  <Building2 className="w-3.5 h-3.5 text-rose-700" /> Hotel Name
                 </label>
                 <input
                   type="text"
                   value={hotelName}
                   onChange={(e) => setHotelName(e.target.value)}
-                  className="w-full rounded-xl bg-obsidian/80 border border-gold/25 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-gold"
+                  className="w-full rounded-xl bg-white border border-rose-200 px-3.5 py-2.5 text-sm text-[#3B0714] focus:outline-none focus:border-rose-600"
                 />
               </div>
 
               <div>
-                <label className="flex items-center gap-1.5 text-xs font-medium text-champagne mb-1.5">
-                  <MapPin className="w-3.5 h-3.5 text-gold" /> City
+                <label className="flex items-center gap-1.5 text-xs font-semibold text-[#5E1929] mb-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-rose-700" /> City
                 </label>
                 <input
                   type="text"
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
-                  className="w-full rounded-xl bg-obsidian/80 border border-gold/25 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-gold"
+                  className="w-full rounded-xl bg-white border border-rose-200 px-3.5 py-2.5 text-sm text-[#3B0714] focus:outline-none focus:border-rose-600"
                 />
               </div>
 
               <div>
-                <label className="flex items-center gap-1.5 text-xs font-medium text-champagne mb-1.5">
-                  <Quote className="w-3.5 h-3.5 text-gold" /> Tagline
+                <label className="flex items-center gap-1.5 text-xs font-semibold text-[#5E1929] mb-1.5">
+                  <Quote className="w-3.5 h-3.5 text-rose-700" /> Tagline
                 </label>
                 <input
                   type="text"
                   value={tagline}
                   onChange={(e) => setTagline(e.target.value)}
-                  className="w-full rounded-xl bg-obsidian/80 border border-gold/25 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-gold"
+                  className="w-full rounded-xl bg-white border border-rose-200 px-3.5 py-2.5 text-sm text-[#3B0714] focus:outline-none focus:border-rose-600"
                 />
               </div>
 
               <div>
-                <label className="flex items-center gap-1.5 text-xs font-medium text-champagne mb-1.5">
-                  <MessageCircle className="w-3.5 h-3.5 text-gold" /> Concierge WhatsApp
+                <label className="flex items-center gap-1.5 text-xs font-semibold text-[#5E1929] mb-1.5">
+                  <MessageCircle className="w-3.5 h-3.5 text-rose-700" /> Concierge WhatsApp
                 </label>
                 <input
                   type="text"
                   value={whatsappNumber}
                   onChange={(e) => setWhatsappNumber(e.target.value)}
-                  className="w-full rounded-xl bg-obsidian/80 border border-gold/25 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-gold"
+                  className="w-full rounded-xl bg-white border border-rose-200 px-3.5 py-2.5 text-sm text-[#3B0714] focus:outline-none focus:border-rose-600"
                 />
               </div>
 
@@ -159,13 +159,13 @@ export default function WhiteLabelModal({ open, onClose }: WhiteLabelModalProps)
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2.5 rounded-xl border border-white/10 text-xs text-slate-300"
+                  className="px-4 py-2.5 rounded-xl border border-rose-200 text-xs text-[#6B2135]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gold-gradient text-obsidian font-semibold text-xs shadow-gold-glow"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gold-gradient text-white font-semibold text-xs shadow-gold-glow"
                 >
                   {savedFlash ? <Check className="w-4 h-4" /> : <Sparkles className="w-4 h-4" />}
                   {savedFlash ? "Saved Live" : "Apply Brand"}

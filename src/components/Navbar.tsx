@@ -3,18 +3,13 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion } from "framer-motion";
 import {
   Crown,
-  Volume2,
-  VolumeX,
+  Bell,
+  BellOff,
   Menu,
   X,
   QrCode,
-  ChefHat,
-  BellRing,
-  LayoutDashboard,
-  TrendingUp,
   Download,
   ExternalLink,
   ShieldCheck,
@@ -22,6 +17,7 @@ import {
   UtensilsCrossed,
   BedDouble,
   Award,
+  TrendingUp,
 } from "lucide-react";
 import { useTapServe } from "@/context/TapServeContext";
 import { IosInstallModal, usePwaInstall } from "./PwaManager";
@@ -36,9 +32,65 @@ const STAFF_PREFIXES = [
   "/command-center",
 ];
 
+function getIsolatedRoleMeta(pathname: string) {
+  if (pathname.startsWith("/manager")) {
+    return {
+      key: "manager",
+      badge: "Manager Console",
+      homeHref: "/manager",
+      isOwnerOrAdmin: false,
+    };
+  }
+  if (pathname.startsWith("/kitchen")) {
+    return {
+      key: "kitchen",
+      badge: "Kitchen KDS",
+      homeHref: "/kitchen",
+      isOwnerOrAdmin: false,
+    };
+  }
+  if (pathname.startsWith("/waiter")) {
+    return {
+      key: "waiter",
+      badge: "Waiter Panel",
+      homeHref: "/waiter",
+      isOwnerOrAdmin: false,
+    };
+  }
+  if (pathname.startsWith("/founder")) {
+    return {
+      key: "founder",
+      badge: "Founder Suite",
+      homeHref: "/founder",
+      isOwnerOrAdmin: true,
+    };
+  }
+  if (pathname.startsWith("/qr-codes")) {
+    return {
+      key: "qr",
+      badge: "Live QR Studio",
+      homeHref: "/qr-codes",
+      isOwnerOrAdmin: true,
+    };
+  }
+  return {
+    key: "staff",
+    badge: "Admin Launchpad",
+    homeHref: "/staff",
+    isOwnerOrAdmin: true,
+  };
+}
+
 export default function Navbar() {
   const pathname = usePathname();
-  const { state, syncMode, soundEnabled, setSoundEnabled } = useTapServe();
+  const {
+    state,
+    syncMode,
+    soundEnabled,
+    alertsArmed,
+    armPushAndVoice,
+    disarmPushAndVoice,
+  } = useTapServe();
   const { isIos, isStandalone, showIosGuide, setShowIosGuide, triggerInstall } =
     usePwaInstall();
 
@@ -51,7 +103,6 @@ export default function Navbar() {
 
   // =========================================================================
   // 1. PUBLIC CUSTOMER NAVBAR (/ & /customer & guest routes)
-  // Strictly customer-focused — ZERO internal staff/debug links or controls.
   // =========================================================================
   if (!isStaffRoute) {
     const publicLinks = [
@@ -83,13 +134,12 @@ export default function Navbar() {
     ];
 
     return (
-      <header className="sticky top-0 z-40 border-b border-gold/20 bg-obsidian/85 backdrop-blur-xl no-print">
+      <header className="sticky top-0 z-40 border-b border-rose-200 bg-white/90 backdrop-blur-xl shadow-sm no-print">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          {/* Left: Current Hotel Logo + Hotel Name + Location Subtitle */}
           <Link href="/" className="flex items-center gap-3 group shrink-0">
             <div
-              className="w-10 h-10 rounded-xl bg-gradient-to-br from-gold/25 to-obsidian border flex items-center justify-center shadow-gold-glow group-hover:scale-105 transition overflow-hidden"
-              style={{ borderColor: hotel.primaryColor || "#C6A65A" }}
+              className="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-100 to-white border-2 flex items-center justify-center shadow-gold-glow group-hover:scale-105 transition overflow-hidden"
+              style={{ borderColor: hotel.primaryColor || "#BE123C" }}
             >
               {hotel.logoUrl ? (
                 <img
@@ -100,24 +150,23 @@ export default function Navbar() {
               ) : (
                 <Crown
                   className="w-5 h-5"
-                  style={{ color: hotel.primaryColor || "#C6A65A" }}
+                  style={{ color: hotel.primaryColor || "#BE123C" }}
                 />
               )}
             </div>
             <div>
-              <div className="font-serif text-base sm:text-lg font-semibold tracking-wide text-white leading-tight">
+              <div className="font-serif text-base sm:text-lg font-bold tracking-wide text-[#3B0714] leading-tight">
                 {hotel.hotelName}
               </div>
-              <div className="text-[10px] sm:text-[11px] text-champagne/80 truncate max-w-[190px] sm:max-w-[280px]">
+              <div className="text-[10px] sm:text-[11px] text-rose-700 font-medium truncate max-w-[190px] sm:max-w-[280px]">
                 {hotel.address}
               </div>
             </div>
           </Link>
 
-          {/* Center/Right: Customer Navigation */}
           <nav
             aria-label="Guest Navigation"
-            className="hidden lg:flex items-center gap-1 p-1 rounded-full bg-midnight/85 border border-gold/20"
+            className="hidden lg:flex items-center gap-1 p-1 rounded-full bg-rose-50/95 border border-rose-200"
           >
             {publicLinks.map((link) => {
               const Icon = link.icon;
@@ -127,8 +176,8 @@ export default function Navbar() {
                   href={link.href}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition flex items-center gap-1.5 whitespace-nowrap ${
                     link.active
-                      ? "bg-gold-gradient text-obsidian font-semibold shadow-gold-glow"
-                      : "text-slate-200 hover:text-champagne hover:bg-white/5"
+                      ? "bg-gold-gradient text-white font-semibold shadow-gold-glow"
+                      : "text-[#5E1929] hover:text-rose-700 hover:bg-rose-100/80"
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -138,11 +187,10 @@ export default function Navbar() {
             })}
           </nav>
 
-          {/* Mobile Menu Toggle */}
           <button
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
-            className="lg:hidden p-2 rounded-xl border border-gold/30 text-champagne hover:bg-white/5"
+            className="lg:hidden p-2 rounded-xl border border-rose-300 bg-rose-50 text-rose-800 hover:bg-rose-100"
             aria-label="Toggle Menu"
           >
             {mobileMenuOpen ? (
@@ -153,9 +201,8 @@ export default function Navbar() {
           </button>
         </div>
 
-        {/* Mobile Customer Drawer */}
         {mobileMenuOpen && (
-          <div className="lg:hidden border-t border-gold/20 bg-midnight/95 px-4 py-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div className="lg:hidden border-t border-rose-200 bg-white/95 px-4 py-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
             {publicLinks.map((link) => {
               const Icon = link.icon;
               return (
@@ -165,8 +212,8 @@ export default function Navbar() {
                   onClick={() => setMobileMenuOpen(false)}
                   className={`px-3 py-2.5 rounded-xl text-xs font-medium flex items-center gap-2 border ${
                     link.active
-                      ? "bg-gold-gradient text-obsidian font-semibold border-gold"
-                      : "bg-obsidian/80 text-slate-200 border-white/10"
+                      ? "bg-gold-gradient text-white font-semibold border-rose-600"
+                      : "bg-rose-50 text-[#3B0714] border-rose-200"
                   }`}
                 >
                   <Icon className="w-4 h-4" />
@@ -181,47 +228,20 @@ export default function Navbar() {
   }
 
   // =========================================================================
-  // 2. DEDICATED STAFF TOP BAR (/staff, /manager, /kitchen, /waiter, /founder, /qr-codes)
+  // 2. STRICTLY ISOLATED STAFF / OWNER HEADERS
+  // Manager sees ONLY Manager; Kitchen sees ONLY Kitchen; Waiter sees ONLY Waiter;
+  // Founder sees Owner Suite + Studio shortcuts; Admin sees Launchpad.
   // =========================================================================
-  const pendingManager =
-    state.orders.filter((o) => o.stage === "placed").length +
-    state.bookings.filter((b) => b.status === "pending").length;
-  const activeKitchen = state.orders.filter(
-    (o) => o.stage === "accepted" || o.stage === "preparing"
-  ).length;
-  const readyWaiter = state.orders.filter((o) => o.stage === "ready").length;
-
-  const staffLinks = [
-    { href: "/staff", label: "Staff Hub", icon: ShieldCheck },
-    {
-      href: "/manager",
-      label: "Manager",
-      icon: LayoutDashboard,
-      badge: pendingManager,
-    },
-    {
-      href: "/kitchen",
-      label: "Kitchen KDS",
-      icon: ChefHat,
-      badge: activeKitchen,
-    },
-    {
-      href: "/waiter",
-      label: "Waiter",
-      icon: BellRing,
-      badge: readyWaiter,
-    },
-    { href: "/founder", label: "Founder", icon: TrendingUp },
-    { href: "/qr-codes", label: "QR Studio", icon: QrCode },
-  ];
+  const role = getIsolatedRoleMeta(pathname);
+  const isAlertsActive = alertsArmed && soundEnabled;
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-gold/25 bg-obsidian/95 backdrop-blur-xl no-print">
+      <header className="sticky top-0 z-40 border-b border-rose-200 bg-white/95 backdrop-blur-xl shadow-sm no-print">
         <div className="max-w-[1440px] mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
-          {/* Staff Header Brand */}
-          <Link href="/staff" className="flex items-center gap-2.5 group shrink-0">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-gold/30 to-obsidian border border-gold/50 flex items-center justify-center shadow-gold-glow group-hover:scale-105 transition overflow-hidden">
+          {/* Isolated Role Brand */}
+          <Link href={role.homeHref} className="flex items-center gap-2.5 group shrink-0">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-rose-100 to-white border border-rose-400 flex items-center justify-center shadow-gold-glow group-hover:scale-105 transition overflow-hidden">
               {hotel.logoUrl ? (
                 <img
                   src={hotel.logoUrl}
@@ -229,19 +249,19 @@ export default function Navbar() {
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <Crown className="w-5 h-5 text-gold" />
+                <Crown className="w-5 h-5 text-rose-700" />
               )}
             </div>
             <div>
-              <div className="font-serif text-sm sm:text-base font-semibold tracking-wide text-white leading-tight flex items-center gap-2">
+              <div className="font-serif text-sm sm:text-base font-bold tracking-wide text-[#3B0714] leading-tight flex items-center gap-2">
                 <span>{hotel.hotelName}</span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-gold/20 text-champagne border border-gold/40 font-sans uppercase tracking-wider">
-                  Staff OS
+                <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-rose-700 text-white font-sans uppercase tracking-wider">
+                  {role.badge}
                 </span>
               </div>
-              <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.14em] text-gold font-medium truncate max-w-[200px] sm:max-w-[250px]">
-                <span className="inline-flex items-center gap-1 text-emerald-400">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.14em] text-rose-700 font-semibold truncate max-w-[210px] sm:max-w-[290px]">
+                <span className="inline-flex items-center gap-1 text-emerald-700">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
                   {syncMode === "supabase-realtime" ? "Cloud Synced" : "Live Sync"}
                 </span>
                 <span>•</span>
@@ -250,150 +270,98 @@ export default function Navbar() {
             </div>
           </Link>
 
-          {/* Staff Role Switcher */}
-          <nav
-            aria-label="Staff Operations Panels"
-            className="hidden xl:flex items-center gap-0.5 p-1 rounded-full bg-midnight/90 border border-gold/25"
-          >
-            {staffLinks.map((link) => {
-              const Icon = link.icon;
-              const active = pathname.startsWith(link.href);
-
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className={`relative px-2.5 py-1.5 rounded-full text-xs font-medium transition-colors flex items-center gap-1.5 ${
-                    active
-                      ? "text-obsidian font-semibold"
-                      : "text-slate-200 hover:text-champagne"
-                  }`}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="tapServeStaffNavPill"
-                      transition={{ type: "spring", stiffness: 360, damping: 30 }}
-                      className="absolute inset-0 rounded-full bg-gold-gradient shadow-gold-glow"
-                    />
-                  )}
-                  <span className="relative z-10 flex items-center gap-1 whitespace-nowrap">
-                    <Icon className="w-3.5 h-3.5" />
-                    {link.label}
-                    {typeof link.badge === "number" && link.badge > 0 && (
-                      <span
-                        className={`px-1.5 rounded-full text-[10px] font-bold ${
-                          active
-                            ? "bg-obsidian text-champagne"
-                            : "bg-cyan-live/20 text-cyan-live"
-                        }`}
-                      >
-                        {link.badge}
-                      </span>
-                    )}
-                  </span>
-                </Link>
-              );
-            })}
-          </nav>
-
-          {/* Staff Right Controls */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <Link
-              href="/"
-              target="_blank"
-              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-white/15 bg-white/5 hover:bg-white/10 text-slate-200 text-xs font-medium transition"
+          {/* Owner / Admin ONLY Shortcuts (Never shown to Manager, Kitchen, or Waiter) */}
+          {role.isOwnerOrAdmin && (
+            <nav
+              aria-label="Owner Shortcuts"
+              className="hidden lg:flex items-center gap-1 p-1 rounded-full bg-rose-50 border border-rose-200"
             >
-              <span>Public Site</span>
-              <ExternalLink className="w-3 h-3 text-gold" />
-            </Link>
+              <Link
+                href="/staff"
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition ${
+                  pathname.startsWith("/staff")
+                    ? "bg-gold-gradient text-white shadow-gold-glow"
+                    : "text-[#5E1929] hover:text-rose-700"
+                }`}
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                Launchpad
+              </Link>
+              <Link
+                href="/founder"
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition ${
+                  pathname.startsWith("/founder")
+                    ? "bg-gold-gradient text-white shadow-gold-glow"
+                    : "text-[#5E1929] hover:text-rose-700"
+                }`}
+              >
+                <TrendingUp className="w-3.5 h-3.5" />
+                Founder Suite
+              </Link>
+              <Link
+                href="/qr-codes"
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition ${
+                  pathname.startsWith("/qr-codes")
+                    ? "bg-gold-gradient text-white shadow-gold-glow"
+                    : "text-[#5E1929] hover:text-rose-700"
+                }`}
+              >
+                <QrCode className="w-3.5 h-3.5" />
+                QR Studio
+              </Link>
+              <Link
+                href="/"
+                target="_blank"
+                className="px-3 py-1.5 rounded-full text-xs font-semibold text-rose-800 hover:bg-rose-100 flex items-center gap-1 transition"
+              >
+                Public Site <ExternalLink className="w-3 h-3" />
+              </Link>
+            </nav>
+          )}
+
+          {/* Persistent Push & Voice Alert Control + Install App */}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                if (isAlertsActive) {
+                  disarmPushAndVoice();
+                } else {
+                  armPushAndVoice();
+                }
+              }}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border text-xs font-semibold transition ${
+                isAlertsActive
+                  ? "border-emerald-400 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
+                  : "border-rose-700 bg-gold-gradient text-white shadow-gold-glow hover:brightness-110"
+              }`}
+              title="Stays ON across reloads until you turn it OFF"
+            >
+              {isAlertsActive ? (
+                <>
+                  <Bell className="w-3.5 h-3.5 text-emerald-700" />
+                  <span>Push &amp; Voice ON</span>
+                </>
+              ) : (
+                <>
+                  <BellOff className="w-3.5 h-3.5" />
+                  <span>Enable Push &amp; Voice</span>
+                </>
+              )}
+            </button>
 
             {!isStandalone && (
               <button
                 type="button"
                 onClick={triggerInstall}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gold-gradient text-obsidian font-semibold text-xs shadow-gold-glow hover:brightness-110 transition"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-800 font-semibold text-xs transition"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Install App</span>
+                <span>Install App</span>
               </button>
             )}
-
-            <button
-              type="button"
-              onClick={() => setSoundEnabled(!soundEnabled)}
-              title={
-                soundEnabled ? "Mute Voice & Chimes" : "Unmute Voice & Chimes"
-              }
-              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border text-xs font-medium transition ${
-                soundEnabled
-                  ? "border-cyan-live/40 bg-cyan-live/10 text-cyan-live hover:bg-cyan-live/20"
-                  : "border-white/15 bg-white/5 text-slate-400 hover:text-white"
-              }`}
-            >
-              {soundEnabled ? (
-                <Volume2 className="w-3.5 h-3.5" />
-              ) : (
-                <VolumeX className="w-3.5 h-3.5" />
-              )}
-              <span className="hidden 2xl:inline">
-                {soundEnabled ? "Voice On" : "Muted"}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen((v) => !v)}
-              className="xl:hidden p-2 rounded-xl border border-gold/30 text-champagne hover:bg-white/5"
-              aria-label="Toggle Staff Menu"
-            >
-              {mobileMenuOpen ? (
-                <X className="w-5 h-5" />
-              ) : (
-                <Menu className="w-5 h-5" />
-              )}
-            </button>
           </div>
         </div>
-
-        {/* Mobile Staff Drawer */}
-        {mobileMenuOpen && (
-          <div className="xl:hidden border-t border-gold/20 bg-midnight/95 px-4 py-3 grid grid-cols-2 sm:grid-cols-3 gap-2">
-            {staffLinks.map((link) => {
-              const Icon = link.icon;
-              const active = pathname.startsWith(link.href);
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={`px-3 py-2 rounded-xl text-xs font-medium flex items-center justify-between border ${
-                    active
-                      ? "bg-gold-gradient text-obsidian font-semibold border-gold"
-                      : "bg-obsidian/80 text-slate-200 border-white/10"
-                  }`}
-                >
-                  <span className="flex items-center gap-1.5">
-                    <Icon className="w-3.5 h-3.5" />
-                    {link.label}
-                  </span>
-                  {typeof link.badge === "number" && link.badge > 0 && (
-                    <span className="px-1.5 rounded-full bg-cyan-live/20 text-cyan-live text-[10px]">
-                      {link.badge}
-                    </span>
-                  )}
-                </Link>
-              );
-            })}
-            <Link
-              href="/"
-              onClick={() => setMobileMenuOpen(false)}
-              className="px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-1.5 border bg-obsidian/80 text-gold border-gold/30"
-            >
-              <ExternalLink className="w-3.5 h-3.5" />
-              Public Site
-            </Link>
-          </div>
-        )}
       </header>
 
       <IosInstallModal

@@ -81,7 +81,7 @@ export function IosInstallModal({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-obsidian/80 backdrop-blur-md p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-rose-950/60 backdrop-blur-md p-4"
         >
           <motion.div
             initial={{ scale: 0.94, opacity: 0 }}
@@ -89,16 +89,16 @@ export function IosInstallModal({
             exit={{ scale: 0.95, opacity: 0 }}
             className="glass-panel w-full max-w-md rounded-3xl p-6 shadow-gold-glow space-y-4"
           >
-            <div className="flex items-start justify-between border-b border-white/10 pb-3">
+            <div className="flex items-start justify-between border-b border-rose-200 pb-3">
               <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-xl bg-gold/20 border border-gold/40 flex items-center justify-center text-gold">
+                <div className="w-10 h-10 rounded-xl bg-rose-100 border border-rose-300 flex items-center justify-center text-rose-700">
                   <Smartphone className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-serif text-xl text-white">
+                  <h3 className="font-serif text-xl font-bold text-[#3B0714]">
                     Install TapServe App
                   </h3>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-[11px] text-[#6B2135]">
                     {isIos ? "iOS Safari Quick Install" : "Desktop / Mobile PWA"}
                   </p>
                 </div>
@@ -106,16 +106,16 @@ export function IosInstallModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="p-2 rounded-full border border-white/10 text-slate-400 hover:text-white"
+                className="p-2 rounded-full border border-rose-200 text-rose-700 hover:bg-rose-50"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {isIos ? (
-              <ol className="space-y-2.5 text-xs text-slate-200 list-decimal list-inside">
+              <ol className="space-y-2.5 text-xs text-[#3B0714] list-decimal list-inside">
                 <li>
-                  Tap the <Share className="w-3.5 h-3.5 inline text-cyan-live mx-1" />{" "}
+                  Tap the <Share className="w-3.5 h-3.5 inline text-rose-700 mx-1" />{" "}
                   <strong>Share</strong> button in Safari&rsquo;s toolbar.
                 </li>
                 <li>
@@ -126,12 +126,12 @@ export function IosInstallModal({
                 </li>
               </ol>
             ) : (
-              <div className="space-y-2.5 text-xs text-slate-200">
+              <div className="space-y-2.5 text-xs text-[#3B0714]">
                 <p>
-                  Click the <strong>Install icon</strong> (<Download className="w-3.5 h-3.5 inline text-gold" />) in your Chrome/Edge address bar or open browser menu → <strong>&ldquo;Install TapServe Barso&rdquo;</strong>.
+                  Click the <strong>Install icon</strong> (<Download className="w-3.5 h-3.5 inline text-rose-700" />) in your Chrome/Edge address bar or open browser menu → <strong>&ldquo;Install TapServe&rdquo;</strong>.
                 </p>
-                <p className="text-slate-400">
-                  Installs standalone with Deep Navy (#0C1220) theme and offline shell caching.
+                <p className="text-[#6B2135]">
+                  Installs standalone with Royal Rose (#BE123C) &amp; Blush Pink theme and offline caching.
                 </p>
               </div>
             )}
@@ -139,7 +139,7 @@ export function IosInstallModal({
             <button
               type="button"
               onClick={onClose}
-              className="w-full py-2.5 rounded-xl bg-gold-gradient text-obsidian font-semibold text-xs"
+              className="w-full py-2.5 rounded-xl bg-gold-gradient text-white font-semibold text-xs shadow-gold-glow"
             >
               Got It
             </button>

@@ -26,31 +26,28 @@ import MenuAndOfferStudio from "@/components/MenuAndOfferStudio";
 import { useTapServe } from "@/context/TapServeContext";
 import { formatINR } from "@/utils/formatters";
 import {
-  requestPushPermission,
   shouldAnnounceOnce,
   sourceLabelToHindi,
   stopVoiceAlert,
   triggerStaffAlert,
-  unlockBrowserAudio,
 } from "@/utils/tapServeAudio";
 
 export default function FounderPage() {
-  const { state, soundEnabled, setSoundEnabled, subscribeEvents, resetDemo } =
-    useTapServe();
+  const {
+    state,
+    soundEnabled,
+    alertsArmed,
+    armPushAndVoice,
+    disarmPushAndVoice,
+    subscribeEvents,
+    resetDemo,
+  } = useTapServe();
   const [activeTab, setActiveTab] = useState<
     "revenue" | "menu-offers" | "hotel-customizer" | "brandboost"
   >("revenue");
   const [monthlyDirectVolume, setMonthlyDirectVolume] = useState(1500000);
-  const [audioUnlocked, setAudioUnlocked] = useState(false);
-  const [pushPerm, setPushPerm] = useState<string>("default");
+  const isAlertsActive = alertsArmed && soundEnabled;
 
-  useEffect(() => {
-    if (typeof window !== "undefined" && "Notification" in window) {
-      setPushPerm(Notification.permission);
-    }
-  }, []);
-
-  // Founder also receives live Hindi voice + Push alerts when orders arrive, and stops on approval
   useEffect(() => {
     return subscribeEvents((evt) => {
       if (evt.type === "NEW_ORDER" && evt.orderId) {
@@ -133,16 +130,16 @@ export default function FounderPage() {
       <div className="glass-panel rounded-3xl p-6 shadow-gold-glow flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.22em] text-gold font-semibold">
+            <span className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.22em] text-rose-700 font-bold">
               <Crown className="w-4 h-4" />
               Founder &amp; Owner Executive Suite
             </span>
             <LiveSyncBadge />
           </div>
-          <h1 className="font-serif text-3xl sm:text-4xl text-white">
+          <h1 className="font-serif text-3xl sm:text-4xl font-bold text-[#3B0714]">
             {state.hotelSettings.hotelName} — Founder Dashboard
           </h1>
-          <p className="text-xs text-slate-300">
+          <p className="text-xs text-[#6B2135]">
             Manage live revenue, OTA savings, Menu Items / Offers / Coupons, and White-Label Hotel Switching in real time.
           </p>
         </div>
@@ -151,44 +148,44 @@ export default function FounderPage() {
           <button
             type="button"
             onClick={async () => {
-              unlockBrowserAudio();
-              setSoundEnabled(true);
-              setAudioUnlocked(true);
-              const perm = await requestPushPermission();
-              setPushPerm(perm);
+              if (isAlertsActive) {
+                disarmPushAndVoice();
+                return;
+              }
+              await armPushAndVoice();
               triggerStaffAlert({
-                title: `${state.hotelSettings.hotelName} Founder Alerts Active`,
-                body: "Push Notifications, Chimes & Hindi Female Voice enabled.",
+                title: `${state.hotelSettings.hotelName} Founder Alerts ON`,
+                body: "Push Notifications, Chimes & Hindi Female Voice stay ON until you turn them off.",
                 hindiMessage:
-                  "फाउंडर डैशबोर्ड पुश और वॉयस अलर्ट शुरू हो गए हैं।",
+                  "फाउंडर डैशबोर्ड पुश और वॉयस अलर्ट शुरू हो गए हैं। जब तक आप बंद नहीं करेंगे, यह चालू रहेंगे।",
                 chimeKind: "manager",
                 soundEnabled: true,
                 tag: "founder-test",
               });
             }}
             className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full font-semibold text-xs shadow-gold-glow transition ${
-              audioUnlocked || pushPerm === "granted"
-                ? "bg-emerald-500/20 border border-emerald-400/50 text-emerald-300"
-                : "bg-gold-gradient text-obsidian"
+              isAlertsActive
+                ? "bg-emerald-50 border border-emerald-300 text-emerald-800 hover:bg-emerald-100"
+                : "bg-gold-gradient text-white"
             }`}
           >
             <Bell className="w-4 h-4" />
-            {audioUnlocked || pushPerm === "granted"
-              ? "🔔 Push & Sound Active"
+            {isAlertsActive
+              ? "🔔 Push & Voice ON (Click to Turn Off)"
               : "🔔 Enable Push & Sound"}
           </button>
 
           <Link
             href="/qr-codes"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-gold/40 bg-gold/10 text-champagne font-semibold text-xs"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-rose-200 bg-rose-50 text-rose-800 font-semibold text-xs hover:bg-rose-100"
           >
-            <QrCode className="w-4 h-4 text-gold" /> QR Code Studio
+            <QrCode className="w-4 h-4 text-rose-700" /> QR Code Studio
           </Link>
 
           <button
             type="button"
             onClick={() => resetDemo()}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs font-semibold"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-rose-100 border border-rose-300 text-rose-800 text-xs font-semibold hover:bg-rose-200"
           >
             <RotateCcw className="w-3.5 h-3.5" /> Reset Demo Data
           </button>
@@ -202,8 +199,8 @@ export default function FounderPage() {
           onClick={() => setActiveTab("revenue")}
           className={`px-5 py-2.5 rounded-full text-xs font-semibold flex items-center gap-2 transition ${
             activeTab === "revenue"
-              ? "bg-gold-gradient text-obsidian shadow-gold-glow"
-              : "glass-panel text-slate-200"
+              ? "bg-gold-gradient text-white shadow-gold-glow"
+              : "bg-white border border-rose-200 text-[#3B0714]"
           }`}
         >
           <TrendingUp className="w-4 h-4" />
@@ -214,8 +211,8 @@ export default function FounderPage() {
           onClick={() => setActiveTab("menu-offers")}
           className={`px-5 py-2.5 rounded-full text-xs font-semibold flex items-center gap-2 transition ${
             activeTab === "menu-offers"
-              ? "bg-gold-gradient text-obsidian shadow-gold-glow"
-              : "glass-panel text-slate-200"
+              ? "bg-gold-gradient text-white shadow-gold-glow"
+              : "bg-white border border-rose-200 text-[#3B0714]"
           }`}
         >
           <Tag className="w-4 h-4" />
@@ -226,8 +223,8 @@ export default function FounderPage() {
           onClick={() => setActiveTab("hotel-customizer")}
           className={`px-5 py-2.5 rounded-full text-xs font-semibold flex items-center gap-2 transition ${
             activeTab === "hotel-customizer"
-              ? "bg-gold-gradient text-obsidian shadow-gold-glow"
-              : "glass-panel text-slate-200"
+              ? "bg-gold-gradient text-white shadow-gold-glow"
+              : "bg-white border border-rose-200 text-[#3B0714]"
           }`}
         >
           <Building2 className="w-4 h-4" />
@@ -238,8 +235,8 @@ export default function FounderPage() {
           onClick={() => setActiveTab("brandboost")}
           className={`px-5 py-2.5 rounded-full text-xs font-semibold flex items-center gap-2 transition ${
             activeTab === "brandboost"
-              ? "bg-gold-gradient text-obsidian shadow-gold-glow"
-              : "glass-panel text-slate-200"
+              ? "bg-gold-gradient text-white shadow-gold-glow"
+              : "bg-white border border-rose-200 text-[#3B0714]"
           }`}
         >
           <Megaphone className="w-4 h-4" />
@@ -251,11 +248,11 @@ export default function FounderPage() {
         <>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="luxury-white-card rounded-3xl p-5 space-y-1">
-              <div className="flex items-center justify-between text-xs text-slate-500 font-semibold">
+              <div className="flex items-center justify-between text-xs text-[#6B2135] font-semibold">
                 <span>Today&rsquo;s Total Revenue</span>
-                <TrendingUp className="w-4 h-4 text-emerald-600" />
+                <TrendingUp className="w-4 h-4 text-emerald-700" />
               </div>
-              <div className="font-serif text-3xl font-bold text-[#0C1220]">
+              <div className="font-serif text-3xl font-bold text-[#3B0714]">
                 {formatINR(todaysTotalRevenue)}
               </div>
               <div className="text-[11px] text-emerald-700 font-medium">
@@ -265,37 +262,37 @@ export default function FounderPage() {
             </div>
 
             <div className="luxury-white-card rounded-3xl p-5 space-y-1">
-              <div className="flex items-center justify-between text-xs text-slate-500 font-semibold">
+              <div className="flex items-center justify-between text-xs text-[#6B2135] font-semibold">
                 <span>Active Tables &amp; Rooms</span>
-                <BedDouble className="w-4 h-4 text-[#9b7d39]" />
+                <BedDouble className="w-4 h-4 text-rose-700" />
               </div>
-              <div className="font-serif text-3xl font-bold text-[#0C1220]">
+              <div className="font-serif text-3xl font-bold text-[#3B0714]">
                 {activeTableCodes} Tables / {activeRoomCodes} Rooms
               </div>
-              <div className="text-[11px] text-slate-600">
+              <div className="text-[11px] text-[#6B2135]">
                 Across T1–T15 &amp; R101–R132
               </div>
             </div>
 
             <div className="luxury-white-card rounded-3xl p-5 space-y-1">
-              <div className="flex items-center justify-between text-xs text-slate-500 font-semibold">
+              <div className="flex items-center justify-between text-xs text-[#6B2135] font-semibold">
                 <span>Repeat Guest %</span>
-                <Repeat className="w-4 h-4 text-[#9b7d39]" />
+                <Repeat className="w-4 h-4 text-rose-700" />
               </div>
-              <div className="font-serif text-3xl font-bold text-[#0C1220]">
+              <div className="font-serif text-3xl font-bold text-[#3B0714]">
                 {repeatRate}%
               </div>
-              <div className="text-[11px] text-slate-600">
+              <div className="text-[11px] text-[#6B2135]">
                 {repeatGuests} of {state.guests.length} CRM profiles
               </div>
             </div>
 
             <div className="luxury-white-card rounded-3xl p-5 space-y-1">
-              <div className="flex items-center justify-between text-xs text-slate-500 font-semibold">
+              <div className="flex items-center justify-between text-xs text-[#6B2135] font-semibold">
                 <span>Google Reviews</span>
-                <Star className="w-4 h-4 fill-[#C6A65A] text-[#C6A65A]" />
+                <Star className="w-4 h-4 fill-rose-600 text-rose-600" />
               </div>
-              <div className="font-serif text-3xl font-bold text-[#0C1220]">
+              <div className="font-serif text-3xl font-bold text-[#3B0714]">
                 {currentGoogleReviews}+ ★
               </div>
               <div className="text-[11px] text-emerald-700 font-medium">
@@ -306,18 +303,18 @@ export default function FounderPage() {
 
           <div className="grid lg:grid-cols-12 gap-6">
             <div className="lg:col-span-7 glass-panel rounded-3xl p-6 space-y-5 shadow-gold-glow">
-              <div className="flex items-center gap-2 text-xs uppercase tracking-widest text-gold font-semibold">
+              <div className="flex items-center gap-2 text-xs uppercase tracking-widest text-rose-700 font-bold">
                 <Calculator className="w-4 h-4" />
                 OTA Commission Saved Calculator (vs Booking.com / MMT / Goibibo)
               </div>
-              <h2 className="font-serif text-2xl text-white">
+              <h2 className="font-serif text-2xl font-bold text-[#3B0714]">
                 Save 22% Direct Commission on Every Room &amp; Table Booking
               </h2>
 
               <div className="space-y-2">
-                <div className="flex justify-between text-xs text-slate-300">
+                <div className="flex justify-between text-xs text-[#6B2135]">
                   <span>Monthly Direct Bookings + Dining Volume</span>
-                  <strong className="text-gold text-sm">
+                  <strong className="text-rose-800 text-sm">
                     {formatINR(monthlyDirectVolume)} / month
                   </strong>
                 </div>
@@ -328,24 +325,24 @@ export default function FounderPage() {
                   step={100000}
                   value={monthlyDirectVolume}
                   onChange={(e) => setMonthlyDirectVolume(Number(e.target.value))}
-                  className="w-full accent-gold"
+                  className="w-full accent-rose-700"
                 />
               </div>
 
               <div className="grid sm:grid-cols-2 gap-4 pt-2">
-                <div className="rounded-2xl bg-emerald-500/15 border border-emerald-400/40 p-4">
-                  <div className="text-xs text-emerald-200">
+                <div className="rounded-2xl bg-emerald-50 border border-emerald-300 p-4">
+                  <div className="text-xs text-emerald-800 font-medium">
                     Monthly Saved vs Booking.com / MMT / Goibibo
                   </div>
-                  <div className="font-serif text-3xl font-bold text-emerald-300 mt-1">
+                  <div className="font-serif text-3xl font-bold text-emerald-800 mt-1">
                     {formatINR(monthlySaved)}
                   </div>
                 </div>
-                <div className="rounded-2xl bg-gold/15 border border-gold/40 p-4">
-                  <div className="text-xs text-champagne">
+                <div className="rounded-2xl bg-rose-50 border border-rose-300 p-4">
+                  <div className="text-xs text-rose-800 font-medium">
                     Annual Net Profit Retained
                   </div>
-                  <div className="font-serif text-3xl font-bold text-gold mt-1">
+                  <div className="font-serif text-3xl font-bold text-rose-800 mt-1">
                     {formatINR(yearlySaved)}
                   </div>
                 </div>
@@ -354,21 +351,21 @@ export default function FounderPage() {
 
             <div className="lg:col-span-5 space-y-6">
               <div className="glass-panel rounded-3xl p-5 space-y-3">
-                <h3 className="font-serif text-xl text-champagne flex items-center gap-2">
-                  <UtensilsCrossed className="w-4 h-4 text-gold" />
+                <h3 className="font-serif text-xl font-bold text-[#3B0714] flex items-center gap-2">
+                  <UtensilsCrossed className="w-4 h-4 text-rose-700" />
                   Top Selling Dishes
                 </h3>
                 <div className="space-y-2">
                   {topDishes.map((d, i) => (
                     <div
                       key={d.name}
-                      className="rounded-xl bg-obsidian/80 border border-white/10 px-3.5 py-2.5 flex items-center justify-between text-xs"
+                      className="rounded-xl bg-white border border-rose-200 px-3.5 py-2.5 flex items-center justify-between text-xs shadow-sm"
                     >
-                      <span className="text-white font-medium">
-                        <span className="text-gold font-bold mr-2">#{i + 1}</span>
+                      <span className="text-[#3B0714] font-semibold">
+                        <span className="text-rose-700 font-bold mr-2">#{i + 1}</span>
                         {d.name}
                       </span>
-                      <span className="text-champagne font-semibold">
+                      <span className="text-rose-800 font-semibold">
                         {d.qty} sold • {formatINR(d.revenue)}
                       </span>
                     </div>
@@ -376,29 +373,22 @@ export default function FounderPage() {
                 </div>
               </div>
 
-              <div className="glass-panel rounded-3xl p-5 space-y-3">
-                <h3 className="font-serif text-xl text-champagne flex items-center gap-2">
-                  <Award className="w-4 h-4 text-gold" />
-                  Loyalty Tier Snapshot
-                </h3>
-                <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                  <div className="rounded-xl bg-obsidian/80 p-3 border border-white/10">
-                    <div className="font-serif text-xl text-gold">
-                      {state.guests.filter((g) => g.tier === "Platinum").length}
+              <div className="glass-panel rounded-3xl p-5 space-y-2.5">
+                <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-rose-700 font-bold">
+                  <Award className="w-4 h-4" /> Loyalty &amp; Coupon Snapshot
+                </div>
+                <div className="grid grid-cols-2 gap-3 text-center">
+                  <div className="rounded-xl bg-white border border-rose-200 p-3">
+                    <div className="font-serif text-2xl font-bold text-[#3B0714]">
+                      {state.guests.reduce((s, g) => s + g.points, 0)}
                     </div>
-                    <div className="text-[10px] text-slate-400">Royal</div>
+                    <div className="text-[10px] text-[#6B2135]">Active Points</div>
                   </div>
-                  <div className="rounded-xl bg-obsidian/80 p-3 border border-white/10">
-                    <div className="font-serif text-xl text-champagne">
-                      {state.guests.filter((g) => g.tier === "Gold").length}
-                    </div>
-                    <div className="text-[10px] text-slate-400">Gold</div>
-                  </div>
-                  <div className="rounded-xl bg-obsidian/80 p-3 border border-white/10">
-                    <div className="font-serif text-xl text-cyan-live">
+                  <div className="rounded-xl bg-white border border-rose-200 p-3">
+                    <div className="font-serif text-2xl font-bold text-rose-700">
                       {state.coupons.filter((c) => c.active).length}
                     </div>
-                    <div className="text-[10px] text-slate-400">Active Coupons</div>
+                    <div className="text-[10px] text-[#6B2135]">Active Coupons</div>
                   </div>
                 </div>
               </div>
@@ -416,25 +406,25 @@ export default function FounderPage() {
           <div className="glass-panel rounded-3xl p-6 space-y-4 shadow-gold-glow">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div className="text-xs uppercase tracking-widest text-gold font-semibold">
+                <div className="text-xs uppercase tracking-widest text-rose-700 font-bold">
                   Google Review Growth Engine
                 </div>
-                <h2 className="font-serif text-2xl text-white mt-0.5">
-                  Scaling Verified Google Reviews: 955+ → 1,500+
+                <h2 className="font-serif text-2xl font-bold text-[#3B0714] mt-0.5">
+                  Scaling Verified Google Reviews: {state.hotelSettings.reviewCount}+ → 1,500+
                 </h2>
               </div>
-              <span className="px-3.5 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold">
+              <span className="px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-bold">
                 {currentGoogleReviews} / 1,500 ({reviewProgressPct}%)
               </span>
             </div>
 
-            <div className="h-3 rounded-full bg-obsidian overflow-hidden border border-gold/30">
+            <div className="h-3 rounded-full bg-rose-100 overflow-hidden border border-rose-200">
               <div
                 className="h-full bg-gold-gradient transition-all duration-500"
                 style={{ width: `${reviewProgressPct}%` }}
               />
             </div>
-            <p className="text-xs text-slate-300">
+            <p className="text-xs text-[#6B2135]">
               Every TapServe UPI payment triggers an automated Google 5-Star Review Booster + 150 Bonus Loyalty Points incentive on the guest&rsquo;s phone.
             </p>
           </div>
@@ -442,19 +432,19 @@ export default function FounderPage() {
           <div className="grid md:grid-cols-2 gap-6">
             <div className="luxury-white-card rounded-3xl p-6 space-y-4">
               <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-xl bg-[#0C1220] text-[#C6A65A] flex items-center justify-center">
+                <div className="w-10 h-10 rounded-xl bg-rose-700 text-white flex items-center justify-center">
                   <Video className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="text-[11px] uppercase tracking-wider text-[#9b7d39] font-bold">
+                  <div className="text-[11px] uppercase tracking-wider text-rose-700 font-bold">
                     BrandBoost Reels Engine
                   </div>
-                  <h3 className="font-serif text-xl text-[#0C1220]">
+                  <h3 className="font-serif text-xl font-bold text-[#3B0714]">
                     12 Heritage Reels / Month Strategy
                   </h3>
                 </div>
               </div>
-              <ul className="space-y-2 text-xs text-slate-700">
+              <ul className="space-y-2 text-xs text-[#5E1929]">
                 <li>
                   • <strong>Jharokha@Rani Mahal POV:</strong> Sunset drone + sunken marble bath candlelight walkthroughs driving direct room inquiries.
                 </li>
@@ -469,30 +459,30 @@ export default function FounderPage() {
 
             <div className="luxury-white-card rounded-3xl p-6 space-y-4">
               <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-xl bg-[#0C1220] text-[#C6A65A] flex items-center justify-center">
+                <div className="w-10 h-10 rounded-xl bg-rose-700 text-white flex items-center justify-center">
                   <Target className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="text-[11px] uppercase tracking-wider text-[#9b7d39] font-bold">
+                  <div className="text-[11px] uppercase tracking-wider text-rose-700 font-bold">
                     Meta Ads Direct Lead Funnel
                   </div>
-                  <h3 className="font-serif text-xl text-[#0C1220]">
+                  <h3 className="font-serif text-xl font-bold text-[#3B0714]">
                     Zero-OTA Wedding &amp; Weekend Stay Funnel
                   </h3>
                 </div>
               </div>
               <div className="grid grid-cols-3 gap-2 text-center pt-1">
-                <div className="rounded-xl bg-slate-100 p-3">
-                  <div className="font-serif text-xl font-bold text-[#0C1220]">
+                <div className="rounded-xl bg-rose-50 border border-rose-200 p-3">
+                  <div className="font-serif text-xl font-bold text-[#3B0714]">
                     48,200
                   </div>
-                  <div className="text-[10px] text-slate-500">Monthly Reach</div>
+                  <div className="text-[10px] text-[#6B2135]">Monthly Reach</div>
                 </div>
-                <div className="rounded-xl bg-slate-100 p-3">
-                  <div className="font-serif text-xl font-bold text-[#9b7d39]">
+                <div className="rounded-xl bg-rose-50 border border-rose-200 p-3">
+                  <div className="font-serif text-xl font-bold text-rose-700">
                     312
                   </div>
-                  <div className="text-[10px] text-slate-500">WhatsApp / Web Leads</div>
+                  <div className="text-[10px] text-[#6B2135]">WhatsApp / Web Leads</div>
                 </div>
                 <div className="rounded-xl bg-emerald-50 p-3 border border-emerald-200">
                   <div className="font-serif text-xl font-bold text-emerald-700">

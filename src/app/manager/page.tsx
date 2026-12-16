@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowRight,
@@ -11,7 +10,6 @@ import {
   LayoutDashboard,
   Mail,
   MessageCircle,
-  QrCode,
   RotateCcw,
   Users,
   UtensilsCrossed,
@@ -27,19 +25,19 @@ import {
   downloadOrderInvoicePdf,
 } from "@/utils/pdfInvoice";
 import {
-  requestPushPermission,
   shouldAnnounceOnce,
   sourceLabelToHindi,
   stopVoiceAlert,
   triggerStaffAlert,
-  unlockBrowserAudio,
 } from "@/utils/tapServeAudio";
 
 export default function ManagerPage() {
   const {
     state,
     soundEnabled,
-    setSoundEnabled,
+    alertsArmed,
+    armPushAndVoice,
+    disarmPushAndVoice,
     subscribeEvents,
     approveOrderToKitchen,
     payOrder,
@@ -48,17 +46,9 @@ export default function ManagerPage() {
     resetDemo,
   } = useTapServe();
 
-  const [audioUnlocked, setAudioUnlocked] = useState(false);
-  const [pushPerm, setPushPerm] = useState<string>("default");
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const isAlertsActive = alertsArmed && soundEnabled;
 
-  useEffect(() => {
-    if (typeof window !== "undefined" && "Notification" in window) {
-      setPushPerm(Notification.permission);
-    }
-  }, []);
-
-  // Announce ONLY for the exact Table/Room that placed the order, ONCE per order, and stop on approval
   useEffect(() => {
     return subscribeEvents((evt) => {
       if (evt.type === "NEW_ORDER" && evt.orderId) {
@@ -148,9 +138,9 @@ export default function ManagerPage() {
             initial={{ opacity: 0, y: -14 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -14 }}
-            className="fixed top-20 right-4 z-50 glass-panel border-emerald-400/60 px-4 py-3 rounded-2xl shadow-gold-glow flex items-center gap-2 text-xs text-white max-w-md"
+            className="fixed top-20 right-4 z-50 bg-white border-2 border-emerald-500 px-4 py-3 rounded-2xl shadow-gold-glow flex items-center gap-2 text-xs text-emerald-900 font-semibold max-w-md"
           >
-            <Mail className="w-4 h-4 text-emerald-400 shrink-0" />
+            <Mail className="w-4 h-4 text-emerald-600 shrink-0" />
             <span>{toastMsg}</span>
           </motion.div>
         )}
@@ -160,16 +150,16 @@ export default function ManagerPage() {
       <div className="glass-panel rounded-3xl p-5 sm:p-6 shadow-gold-glow flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.2em] text-cyan-live font-semibold">
+            <span className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.2em] text-rose-700 font-bold">
               <LayoutDashboard className="w-3.5 h-3.5" />
               Manager Operations Console
             </span>
             <LiveSyncBadge />
           </div>
-          <h1 className="font-serif text-2xl sm:text-3xl text-white">
+          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#3B0714]">
             {state.hotelSettings.hotelName} — Live Manager Panel
           </h1>
-          <p className="text-xs text-slate-300">
+          <p className="text-xs text-[#6B2135]">
             Exact Table/Room Hindi voice alerts (stops automatically once approved), OS Push notifications, full Menu/Offer/Coupon CRUD &amp; White-Label Hotel Settings.
           </p>
         </div>
@@ -178,44 +168,37 @@ export default function ManagerPage() {
           <button
             type="button"
             onClick={async () => {
-              unlockBrowserAudio();
-              setSoundEnabled(true);
-              setAudioUnlocked(true);
-              const perm = await requestPushPermission();
-              setPushPerm(perm);
+              if (isAlertsActive) {
+                disarmPushAndVoice();
+                return;
+              }
+              await armPushAndVoice();
               triggerStaffAlert({
-                title: `${state.hotelSettings.hotelName} Manager Alerts Active`,
-                body: "Push Notifications, Chimes & Hindi Female Voice enabled.",
+                title: `${state.hotelSettings.hotelName} Manager Alerts ON`,
+                body: "Push Notifications, Chimes & Hindi Female Voice stay ON until you turn them off.",
                 hindiMessage:
-                  "मैनेजर वॉयस और पुश अलर्ट शुरू हो गए हैं! जिस टेबल से ऑर्डर आएगा उसी का अलर्ट बोलेगा।",
+                  "मैनेजर वॉयस और पुश अलर्ट शुरू हो गए हैं! जब तक आप बंद नहीं करेंगे, यह चालू रहेंगे।",
                 chimeKind: "manager",
                 soundEnabled: true,
                 tag: "manager-test",
               });
             }}
             className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-semibold text-xs shadow-gold-glow transition ${
-              audioUnlocked || pushPerm === "granted"
-                ? "bg-emerald-500/20 border border-emerald-400/50 text-emerald-300"
-                : "bg-gold-gradient text-obsidian"
+              isAlertsActive
+                ? "bg-emerald-50 border border-emerald-300 text-emerald-800 hover:bg-emerald-100"
+                : "bg-gold-gradient text-white"
             }`}
           >
             <Bell className="w-4 h-4" />
-            {audioUnlocked || pushPerm === "granted"
-              ? "🔔 Push & Sound Alerts Active"
+            {isAlertsActive
+              ? "🔔 Push & Voice ON (Click to Turn Off)"
               : "🔔 Enable Push & Sound Alerts"}
           </button>
-
-          <Link
-            href="/qr-codes"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-gold/40 bg-gold/10 text-champagne text-xs font-semibold"
-          >
-            <QrCode className="w-4 h-4 text-gold" /> QR Studio
-          </Link>
 
           <button
             type="button"
             onClick={() => resetDemo()}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs font-semibold"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-100 border border-rose-300 text-rose-800 text-xs font-semibold hover:bg-rose-200"
           >
             <RotateCcw className="w-3.5 h-3.5" /> Reset Demo Data
           </button>
@@ -225,46 +208,46 @@ export default function ManagerPage() {
       {/* Revenue Dashboard */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="luxury-white-card rounded-2xl p-4">
-          <div className="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
+          <div className="text-[11px] uppercase tracking-wider text-[#6B2135] font-semibold">
             Paid Revenue
           </div>
           <div className="font-serif text-2xl font-bold text-emerald-700 mt-1">
             {formatINR(paidRevenue)}
           </div>
-          <div className="text-[11px] text-slate-600 mt-0.5">
+          <div className="text-[11px] text-[#6B2135] mt-0.5">
             Pending: {formatINR(pendingRevenue)}
           </div>
         </div>
         <div className="luxury-white-card rounded-2xl p-4">
-          <div className="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
+          <div className="text-[11px] uppercase tracking-wider text-[#6B2135] font-semibold">
             UPI vs Cash / Folio
           </div>
-          <div className="font-serif text-2xl font-bold text-[#0C1220] mt-1">
+          <div className="font-serif text-2xl font-bold text-[#3B0714] mt-1">
             {formatINR(upiRevenue)}
           </div>
-          <div className="text-[11px] text-slate-600 mt-0.5">
+          <div className="text-[11px] text-[#6B2135] mt-0.5">
             Cash/Folio: {formatINR(cashOrFolioRevenue)}
           </div>
         </div>
         <div className="luxury-white-card rounded-2xl p-4">
-          <div className="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
+          <div className="text-[11px] uppercase tracking-wider text-[#6B2135] font-semibold">
             Table vs Room Dining
           </div>
-          <div className="font-serif text-2xl font-bold text-[#9b7d39] mt-1">
+          <div className="font-serif text-2xl font-bold text-rose-700 mt-1">
             {formatINR(tableRevenue)}
           </div>
-          <div className="text-[11px] text-slate-600 mt-0.5">
+          <div className="text-[11px] text-[#6B2135] mt-0.5">
             In-Room: {formatINR(roomRevenue)}
           </div>
         </div>
         <div className="luxury-white-card rounded-2xl p-4">
-          <div className="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
+          <div className="text-[11px] uppercase tracking-wider text-[#6B2135] font-semibold">
             Captured Guest CRM
           </div>
-          <div className="font-serif text-2xl font-bold text-[#0C1220] mt-1">
+          <div className="font-serif text-2xl font-bold text-[#3B0714] mt-1">
             {state.guests.length} Profiles
           </div>
-          <div className="text-[11px] text-emerald-700 font-medium mt-0.5">
+          <div className="text-[11px] text-emerald-700 font-semibold mt-0.5">
             {state.bookings.length} Direct Booking(s)
           </div>
         </div>
@@ -273,13 +256,13 @@ export default function ManagerPage() {
       {/* Incoming Orders + Room Bookings + Guest CRM */}
       <div className="grid lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7 glass-panel rounded-3xl p-5 space-y-4">
-          <h2 className="font-serif text-xl text-champagne flex items-center gap-2">
-            <UtensilsCrossed className="w-5 h-5 text-gold" />
+          <h2 className="font-serif text-xl font-bold text-[#3B0714] flex items-center gap-2">
+            <UtensilsCrossed className="w-5 h-5 text-rose-700" />
             Incoming Orders Queue ({incomingOrders.length} Waiting Approval)
           </h2>
 
           {incomingOrders.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-white/15 p-6 text-center text-xs text-slate-400">
+            <div className="rounded-2xl border border-dashed border-rose-300 bg-rose-50/60 p-6 text-center text-xs text-[#6B2135]">
               All incoming orders approved! New QR orders from any Table/Room will appear &amp; announce here once until approved.
             </div>
           ) : (
@@ -288,41 +271,43 @@ export default function ManagerPage() {
                 <motion.div
                   key={o.id}
                   layout
-                  className="rounded-2xl bg-obsidian/90 border border-gold/45 p-4 space-y-3 shadow-gold-glow"
+                  className="rounded-2xl bg-white border-2 border-rose-400 p-4 space-y-3 shadow-gold-glow"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="px-2.5 py-1 rounded-lg bg-gold text-obsidian font-bold text-xs">
+                      <span className="px-2.5 py-1 rounded-lg bg-rose-700 text-white font-bold text-xs">
                         {o.sourceLabel}
                       </span>
-                      <span className="font-mono text-xs text-white">{o.id}</span>
-                      <span className="text-xs text-slate-300">• {o.guestName}</span>
+                      <span className="font-mono text-xs font-bold text-[#3B0714]">
+                        {o.id}
+                      </span>
+                      <span className="text-xs text-[#6B2135]">• {o.guestName}</span>
                     </div>
-                    <span className="text-xs text-cyan-live">
+                    <span className="text-xs text-rose-700 font-semibold">
                       {formatTimeAgo(o.createdAt)}
                     </span>
                   </div>
 
-                  <div className="text-xs text-slate-200">
+                  <div className="text-xs text-[#3B0714] font-medium">
                     {o.items.map((i) => `${i.qty}× ${i.name}`).join(" • ")}
                   </div>
                   {o.specialNotes && (
-                    <div className="text-[11px] text-amber-300">
+                    <div className="text-[11px] text-amber-800 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200">
                       Note: {o.specialNotes}
                     </div>
                   )}
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-rose-100">
                     <div className="text-xs">
-                      <strong className="text-gold">{formatINR(o.totalAmount)}</strong>{" "}
-                      <span className="text-slate-400">
+                      <strong className="text-rose-800">{formatINR(o.totalAmount)}</strong>{" "}
+                      <span className="text-[#6B2135]">
                         ({o.paymentStatus.toUpperCase()} • {o.paymentChannel.toUpperCase()})
                       </span>
                     </div>
                     <button
                       type="button"
                       onClick={() => approveOrderToKitchen(o.id)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gold-gradient text-obsidian font-semibold text-xs shadow-gold-glow hover:brightness-110"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gold-gradient text-white font-semibold text-xs shadow-gold-glow hover:brightness-110"
                     >
                       Approve &amp; Send to Kitchen
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -334,23 +319,31 @@ export default function ManagerPage() {
           )}
 
           {/* Approved & Paid Orders */}
-          <div className="pt-3 border-t border-white/10 space-y-2">
-            <div className="text-xs uppercase tracking-wider text-slate-400">
+          <div className="pt-3 border-t border-rose-200 space-y-2">
+            <div className="text-xs uppercase tracking-wider text-rose-700 font-bold">
               Approved &amp; Paid Orders ({activeOrders.length})
             </div>
             <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
               {activeOrders.map((o) => (
                 <div
                   key={o.id}
-                  className="rounded-xl bg-obsidian/70 border border-white/10 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+                  className="rounded-xl bg-white border border-rose-200 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs shadow-sm"
                 >
                   <div>
-                    <span className="font-bold text-champagne">{o.sourceLabel}</span>{" "}
-                    <span className="text-slate-400">({o.id})</span> •{" "}
-                    <span className="text-white">{o.guestName}</span>
-                    <div className="text-[11px] text-slate-400">
-                      Stage: <strong className="text-cyan-live uppercase">{o.stage}</strong> •{" "}
-                      {formatINR(o.totalAmount)} ({o.paymentStatus.toUpperCase()})
+                    <div className="font-semibold text-[#3B0714]">
+                      {o.sourceLabel} • {o.guestName} ({o.stage.toUpperCase()})
+                    </div>
+                    <div className="text-[11px] text-[#6B2135]">
+                      {o.id} • {formatINR(o.totalAmount)} •{" "}
+                      <span
+                        className={
+                          o.paymentStatus === "paid"
+                            ? "text-emerald-700 font-bold"
+                            : "text-amber-700 font-bold"
+                        }
+                      >
+                        {o.paymentStatus.toUpperCase()}
+                      </span>
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -358,7 +351,7 @@ export default function ManagerPage() {
                       <button
                         type="button"
                         onClick={() => handleMarkPaidAndEmail(o)}
-                        className="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[11px] font-semibold"
+                        className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-800 text-[11px] font-semibold"
                       >
                         Mark Paid + Email PDF
                       </button>
@@ -366,7 +359,7 @@ export default function ManagerPage() {
                     <button
                       type="button"
                       onClick={() => handleResendInvoice(o)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gold/15 border border-gold/35 text-champagne text-[11px] font-semibold hover:bg-gold/25"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-[11px] font-semibold hover:bg-rose-100"
                     >
                       <Mail className="w-3 h-3" /> Resend PDF
                     </button>
@@ -381,7 +374,7 @@ export default function ManagerPage() {
                           state.hotelSettings.email
                         )
                       }
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/10 text-slate-200 text-[11px]"
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-[11px]"
                       title="Download PDF"
                     >
                       <Download className="w-3 h-3" />
@@ -393,7 +386,7 @@ export default function ManagerPage() {
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 text-[11px]"
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-800 text-[11px]"
                       title="Share on WhatsApp"
                     >
                       <MessageCircle className="w-3 h-3" />
@@ -407,22 +400,22 @@ export default function ManagerPage() {
 
         <div className="lg:col-span-5 space-y-6">
           <div className="glass-panel rounded-3xl p-5 space-y-3">
-            <h2 className="font-serif text-xl text-champagne flex items-center gap-2">
-              <BedDouble className="w-5 h-5 text-gold" />
+            <h2 className="font-serif text-xl font-bold text-[#3B0714] flex items-center gap-2">
+              <BedDouble className="w-5 h-5 text-rose-700" />
               Room &amp; Banquet Inquiries ({state.bookings.length})
             </h2>
             <div className="space-y-2.5 max-h-56 overflow-y-auto">
               {state.bookings.map((bk) => (
                 <div
                   key={bk.id}
-                  className="rounded-2xl bg-obsidian/80 border border-gold/25 p-3.5 text-xs space-y-2"
+                  className="rounded-2xl bg-white border border-rose-200 p-3.5 text-xs space-y-2 shadow-sm"
                 >
                   <div className="flex justify-between items-start">
                     <div>
-                      <div className="font-semibold text-white">
+                      <div className="font-bold text-[#3B0714]">
                         {bk.guestName} • {bk.roomType}
                       </div>
-                      <div className="text-[11px] text-slate-400">
+                      <div className="text-[11px] text-[#6B2135]">
                         {bk.checkInDate} → {bk.checkOutDate} ({bk.guests}P) •{" "}
                         {formatINR(bk.estimatedAmount)}
                       </div>
@@ -430,8 +423,8 @@ export default function ManagerPage() {
                     <span
                       className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
                         bk.status === "approved"
-                          ? "bg-emerald-500/20 text-emerald-300"
-                          : "bg-amber-500/20 text-amber-300"
+                          ? "bg-emerald-50 border border-emerald-300 text-emerald-800"
+                          : "bg-amber-50 border border-amber-300 text-amber-800"
                       }`}
                     >
                       {bk.status}
@@ -441,7 +434,7 @@ export default function ManagerPage() {
                     <button
                       type="button"
                       onClick={() => approveBooking(bk.id)}
-                      className="w-full py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-semibold text-[11px]"
+                      className="w-full py-1.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 font-semibold text-[11px] hover:bg-emerald-100"
                     >
                       Approve Direct Booking
                     </button>
@@ -452,26 +445,26 @@ export default function ManagerPage() {
           </div>
 
           <div className="glass-panel rounded-3xl p-5 space-y-3">
-            <h2 className="font-serif text-xl text-champagne flex items-center gap-2">
-              <Users className="w-5 h-5 text-gold" />
+            <h2 className="font-serif text-xl font-bold text-[#3B0714] flex items-center gap-2">
+              <Users className="w-5 h-5 text-rose-700" />
               Guest CRM Directory ({state.guests.length})
             </h2>
             <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
               {state.guests.map((g) => (
                 <div
                   key={g.id}
-                  className="rounded-2xl bg-obsidian/80 border border-white/10 p-3 text-xs space-y-1"
+                  className="rounded-2xl bg-white border border-rose-200 p-3 text-xs space-y-1 shadow-sm"
                 >
                   <div className="flex items-center justify-between">
-                    <div className="font-semibold text-white flex items-center gap-2">
+                    <div className="font-bold text-[#3B0714] flex items-center gap-2">
                       <span>{g.name}</span>
-                      <span className="px-2 py-0.5 rounded-full bg-gold/20 text-champagne text-[10px]">
+                      <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-semibold">
                         {g.tier === "Platinum" ? "Royal" : g.tier}
                       </span>
                     </div>
-                    <span className="text-gold font-bold">{g.points} pts</span>
+                    <span className="text-rose-700 font-bold">{g.points} pts</span>
                   </div>
-                  <div className="text-[11px] text-slate-400">
+                  <div className="text-[11px] text-[#6B2135]">
                     {g.mobile} • {g.visitCount} Visits • {formatINR(g.totalSpent)}
                   </div>
                 </div>

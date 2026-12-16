@@ -45,6 +45,10 @@ interface TapServeContextValue {
   lastSyncedAt: number;
   soundEnabled: boolean;
   setSoundEnabled: (v: boolean) => void;
+  alertsArmed: boolean;
+  pushPermission: string;
+  armPushAndVoice: () => Promise<string>;
+  disarmPushAndVoice: () => void;
   subscribeEvents: (fn: EventListener) => () => void;
   updateBrand: (brand: TapServeBrand) => void;
   updateHotelSettings: (settings: HotelSettings) => void;
@@ -231,8 +235,86 @@ export function TapServeProvider({ children }: { children: React.ReactNode }) {
     createTapServeSeedState()
   );
   const [hydrated, setHydrated] = useState(false);
-  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [soundEnabled, setSoundEnabledState] = useState<boolean>(true);
+  const [alertsArmed, setAlertsArmed] = useState<boolean>(false);
+  const [pushPermission, setPushPermission] = useState<string>("default");
   const [lastSyncedAt, setLastSyncedAt] = useState<number>(() => Date.now());
+
+  // Restore persistent sound & push alert state from localStorage so it NEVER turns off on its own
+  useEffect(() => {
+    try {
+      const savedSound = localStorage.getItem("tapserve_sound_enabled");
+      if (savedSound === "false") {
+        setSoundEnabledState(false);
+      } else {
+        setSoundEnabledState(true);
+      }
+      const savedArmed = localStorage.getItem("tapserve_alerts_armed");
+      if (savedArmed === "true") {
+        setAlertsArmed(true);
+      }
+      if (typeof window !== "undefined" && "Notification" in window) {
+        setPushPermission(Notification.permission);
+      }
+    } catch {
+      // ignore storage errors
+    }
+
+    // Re-resume Web Audio silently on first user interaction whenever armed
+    const resumeAudioOnGesture = () => {
+      if (localStorage.getItem("tapserve_alerts_armed") === "true") {
+        import("@/utils/tapServeAudio").then(({ unlockBrowserAudio }) =>
+          unlockBrowserAudio()
+        );
+      }
+    };
+    window.addEventListener("pointerdown", resumeAudioOnGesture, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", resumeAudioOnGesture);
+    };
+  }, []);
+
+  const setSoundEnabled = useCallback((v: boolean) => {
+    setSoundEnabledState(v);
+    try {
+      localStorage.setItem("tapserve_sound_enabled", String(v));
+      if (!v) {
+        setAlertsArmed(false);
+        localStorage.setItem("tapserve_alerts_armed", "false");
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const armPushAndVoice = useCallback(async () => {
+    const { unlockBrowserAudio, requestPushPermission } = await import(
+      "@/utils/tapServeAudio"
+    );
+    unlockBrowserAudio();
+    const perm = await requestPushPermission();
+    setPushPermission(perm);
+    setSoundEnabledState(true);
+    setAlertsArmed(true);
+    try {
+      localStorage.setItem("tapserve_sound_enabled", "true");
+      localStorage.setItem("tapserve_alerts_armed", "true");
+    } catch {
+      // ignore
+    }
+    return perm;
+  }, []);
+
+  const disarmPushAndVoice = useCallback(() => {
+    setSoundEnabledState(false);
+    setAlertsArmed(false);
+    try {
+      localStorage.setItem("tapserve_sound_enabled", "false");
+      localStorage.setItem("tapserve_alerts_armed", "false");
+    } catch {
+      // ignore
+    }
+  }, []);
 
   const syncMode: "supabase-realtime" | "local-sync" = isSupabaseConfigured
     ? "supabase-realtime"
@@ -1308,6 +1390,10 @@ export function TapServeProvider({ children }: { children: React.ReactNode }) {
         lastSyncedAt,
         soundEnabled,
         setSoundEnabled,
+        alertsArmed,
+        pushPermission,
+        armPushAndVoice,
+        disarmPushAndVoice,
         subscribeEvents,
         updateBrand,
         updateHotelSettings,

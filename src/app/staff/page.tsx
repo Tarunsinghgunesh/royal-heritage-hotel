@@ -19,35 +19,33 @@ import {
 } from "lucide-react";
 import { useTapServe } from "@/context/TapServeContext";
 import LiveSyncBadge from "@/components/LiveSyncBadge";
-import {
-  requestPushPermission,
-  triggerStaffAlert,
-  unlockBrowserAudio,
-} from "@/utils/tapServeAudio";
+import { triggerStaffAlert } from "@/utils/tapServeAudio";
 
 export default function StaffLaunchpadPage() {
-  const { state, soundEnabled, setSoundEnabled, resetDemo } = useTapServe();
-  const [pushPerm, setPushPerm] = useState<string>("default");
+  const {
+    state,
+    soundEnabled,
+    alertsArmed,
+    armPushAndVoice,
+    disarmPushAndVoice,
+    resetDemo,
+  } = useTapServe();
   const [resetDone, setResetDone] = useState(false);
 
   const hotel = state.hotelSettings;
+  const isAlertsActive = alertsArmed && soundEnabled;
 
-  useEffect(() => {
-    if (typeof window !== "undefined" && "Notification" in window) {
-      setPushPerm(Notification.permission);
+  const handleTogglePushAndSound = async () => {
+    if (isAlertsActive) {
+      disarmPushAndVoice();
+      return;
     }
-  }, []);
-
-  const handleEnablePushAndSound = async () => {
-    unlockBrowserAudio();
-    setSoundEnabled(true);
-    const perm = await requestPushPermission();
-    setPushPerm(perm);
+    await armPushAndVoice();
     triggerStaffAlert({
       title: `${hotel.hotelName} — Alerts Active`,
-      body: "Push Notifications, Chimes & Hindi Female Voice alerts are active across tabs.",
+      body: "Push Notifications, Chimes & Hindi Female Voice stay ON until you turn them off.",
       hindiMessage:
-        "स्टाफ अलर्ट सक्रिय हो गए हैं। नए ऑर्डर और किचन अपडेट अब तुरंत सुनाई देंगे।",
+        "स्टाफ अलर्ट सक्रिय हो गए हैं। जब तक आप बंद नहीं करेंगे, यह अलर्ट चालू रहेंगे।",
       chimeKind: "manager",
       soundEnabled: true,
       tag: "staff-test-alert",
@@ -69,7 +67,7 @@ export default function StaffLaunchpadPage() {
       href: "/manager",
       icon: LayoutDashboard,
       badge: pendingManager > 0 ? `${pendingManager} Pending` : "Live",
-      accent: "border-amber-400/40 bg-amber-500/10 text-amber-300",
+      accent: "border-amber-300 bg-amber-50 text-amber-800",
     },
     {
       title: "Kitchen Display (KDS)",
@@ -77,7 +75,7 @@ export default function StaffLaunchpadPage() {
       href: "/kitchen",
       icon: ChefHat,
       badge: activeKitchen > 0 ? `${activeKitchen} Active` : "Ready",
-      accent: "border-cyan-live/40 bg-cyan-live/10 text-cyan-live",
+      accent: "border-rose-300 bg-rose-50 text-rose-800",
     },
     {
       title: "Waiter Alert App",
@@ -85,7 +83,7 @@ export default function StaffLaunchpadPage() {
       href: "/waiter",
       icon: BellRing,
       badge: readyWaiter > 0 ? `${readyWaiter} Ready` : "Standby",
-      accent: "border-emerald-400/40 bg-emerald-500/10 text-emerald-300",
+      accent: "border-emerald-300 bg-emerald-50 text-emerald-800",
     },
     {
       title: "Founder / Owner Panel",
@@ -93,7 +91,7 @@ export default function StaffLaunchpadPage() {
       href: "/founder",
       icon: TrendingUp,
       badge: "Executive",
-      accent: "border-gold/45 bg-gold/15 text-champagne",
+      accent: "border-rose-300 bg-rose-100 text-rose-900",
     },
     {
       title: "Live QR Code Studio",
@@ -101,7 +99,7 @@ export default function StaffLaunchpadPage() {
       href: "/qr-codes",
       icon: QrCode,
       badge: "Print & Scan",
-      accent: "border-purple-400/40 bg-purple-500/10 text-purple-300",
+      accent: "border-purple-300 bg-purple-50 text-purple-800",
     },
     {
       title: "Customer QR Simulation",
@@ -109,25 +107,25 @@ export default function StaffLaunchpadPage() {
       href: "/customer?table=T1",
       icon: Smartphone,
       badge: "Guest View",
-      accent: "border-white/25 bg-white/10 text-white",
+      accent: "border-slate-300 bg-slate-100 text-slate-800",
     },
   ];
 
   return (
     <div className="max-w-[1360px] mx-auto px-4 sm:px-6 py-10 space-y-8">
       {/* Header */}
-      <div className="glass-card rounded-3xl p-6 sm:p-8 border border-gold/30 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      <div className="glass-card rounded-3xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.2em] text-gold font-semibold">
+            <span className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.2em] text-rose-700 font-bold">
               <ShieldCheck className="w-4 h-4" /> Staff Operations Launchpad
             </span>
             <LiveSyncBadge />
           </div>
-          <h1 className="font-serif text-3xl sm:text-4xl text-white">
+          <h1 className="font-serif text-3xl sm:text-4xl font-bold text-[#3B0714]">
             {hotel.hotelName} — Command Hub
           </h1>
-          <p className="text-xs sm:text-sm text-slate-300 max-w-2xl">
+          <p className="text-xs sm:text-sm text-[#6B2135] max-w-2xl">
             Open each role panel in a separate browser tab for multi-screen or
             phone-to-laptop operations. Public guest pages (`/`, `/customer`)
             stay completely clean and free of staff links.
@@ -137,16 +135,16 @@ export default function StaffLaunchpadPage() {
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
-            onClick={handleEnablePushAndSound}
+            onClick={handleTogglePushAndSound}
             className={`px-4 py-2.5 rounded-full text-xs font-semibold flex items-center gap-2 transition border ${
-              pushPerm === "granted" && soundEnabled
-                ? "border-emerald-400/45 bg-emerald-500/15 text-emerald-300"
-                : "border-cyan-live/50 bg-cyan-live/15 text-cyan-live hover:bg-cyan-live/25 animate-pulse"
+              isAlertsActive
+                ? "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
+                : "border-rose-700 bg-gold-gradient text-white shadow-gold-glow animate-pulse"
             }`}
           >
             <Bell className="w-4 h-4" />
-            {pushPerm === "granted"
-              ? "🔔 Push & Sound Active (Test)"
+            {isAlertsActive
+              ? "🔔 Push & Voice ON (Click to Turn Off)"
               : "🔔 Enable Push & Sound Alerts"}
           </button>
 
@@ -157,9 +155,9 @@ export default function StaffLaunchpadPage() {
               setResetDone(true);
               setTimeout(() => setResetDone(false), 3000);
             }}
-            className="px-4 py-2.5 rounded-full border border-white/20 bg-white/5 hover:bg-white/10 text-xs text-slate-200 flex items-center gap-1.5"
+            className="px-4 py-2.5 rounded-full border border-rose-200 bg-white hover:bg-rose-50 text-xs font-semibold text-[#3B0714] flex items-center gap-1.5"
           >
-            <RotateCcw className="w-3.5 h-3.5 text-gold" />
+            <RotateCcw className="w-3.5 h-3.5 text-rose-700" />
             {resetDone ? "Demo Data Reset!" : "Reset Demo Data"}
           </button>
         </div>
@@ -172,11 +170,11 @@ export default function StaffLaunchpadPage() {
           return (
             <div
               key={p.href}
-              className="glass-panel rounded-3xl p-6 border border-gold/25 flex flex-col justify-between gap-5 hover:border-gold/60 transition"
+              className="luxury-white-card rounded-3xl p-6 flex flex-col justify-between gap-5 hover:border-rose-400 transition"
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="w-11 h-11 rounded-2xl bg-gold/15 border border-gold/40 flex items-center justify-center text-gold">
+                  <div className="w-11 h-11 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-700">
                     <Icon className="w-5 h-5" />
                   </div>
                   <span
@@ -186,8 +184,10 @@ export default function StaffLaunchpadPage() {
                   </span>
                 </div>
                 <div>
-                  <h2 className="font-serif text-xl text-white">{p.title}</h2>
-                  <p className="text-xs text-slate-300 mt-1 leading-relaxed">
+                  <h2 className="font-serif text-xl font-bold text-[#3B0714]">
+                    {p.title}
+                  </h2>
+                  <p className="text-xs text-[#6B2135] mt-1 leading-relaxed">
                     {p.subtitle}
                   </p>
                 </div>
@@ -198,13 +198,13 @@ export default function StaffLaunchpadPage() {
                   href={p.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex-1 py-2.5 px-4 rounded-xl bg-gold-gradient text-obsidian font-semibold text-xs flex items-center justify-center gap-1.5 shadow-gold-glow hover:brightness-110 transition"
+                  className="flex-1 py-2.5 px-4 rounded-xl bg-gold-gradient text-white font-semibold text-xs flex items-center justify-center gap-1.5 shadow-gold-glow hover:brightness-110 transition"
                 >
                   Open in New Tab <ArrowUpRight className="w-3.5 h-3.5" />
                 </Link>
                 <Link
                   href={p.href}
-                  className="py-2.5 px-3.5 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-slate-200 text-xs font-medium transition"
+                  className="py-2.5 px-3.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-[#3B0714] text-xs font-semibold transition"
                 >
                   Open Here
                 </Link>
@@ -215,18 +215,18 @@ export default function StaffLaunchpadPage() {
       </div>
 
       {/* Active White-Label Hotel Card */}
-      <div className="glass-panel rounded-3xl p-5 sm:p-6 border border-gold/25 flex flex-wrap items-center justify-between gap-4">
+      <div className="glass-panel rounded-3xl p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-gold/15 border border-gold/40 flex items-center justify-center text-gold">
+          <div className="w-11 h-11 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-700">
             <Building2 className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-xs text-gold font-semibold uppercase tracking-wider flex items-center gap-1.5">
+            <div className="text-xs text-rose-700 font-bold uppercase tracking-wider flex items-center gap-1.5">
               <Crown className="w-3.5 h-3.5" /> Active Hotel Branding
             </div>
-            <div className="font-serif text-lg text-white">
+            <div className="font-serif text-lg font-bold text-[#3B0714]">
               {hotel.hotelName}{" "}
-              <span className="text-xs font-sans text-slate-300">
+              <span className="text-xs font-sans font-normal text-[#6B2135]">
                 • {hotel.address} • {hotel.googleRating}★ ({hotel.reviewCount}+)
               </span>
             </div>
@@ -235,9 +235,9 @@ export default function StaffLaunchpadPage() {
         <div className="flex items-center gap-2">
           <Link
             href="/founder"
-            className="px-4 py-2 rounded-full bg-gold/15 border border-gold/40 text-champagne text-xs font-semibold hover:bg-gold/25 transition inline-flex items-center gap-1.5"
+            className="px-4 py-2 rounded-full bg-gold-gradient text-white text-xs font-semibold shadow-gold-glow hover:brightness-110 transition inline-flex items-center gap-1.5"
           >
-            <Volume2 className="w-3.5 h-3.5 text-gold" /> Switch Hotel / Customizer
+            <Volume2 className="w-3.5 h-3.5" /> Switch Hotel / Customizer
           </Link>
         </div>
       </div>

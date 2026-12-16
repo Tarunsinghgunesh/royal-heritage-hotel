@@ -36,7 +36,7 @@ export default function HeritageHero3D() {
   return (
     <section
       onPointerMove={handlePointerMove}
-      className="relative min-h-[82vh] flex items-center overflow-hidden border-b border-gold/25 bg-obsidian"
+      className="relative min-h-[82vh] flex items-center overflow-hidden border-b border-rose-200 bg-[#4C0519]"
     >
       {/* Full-Bleed Real Heritage Palace Photo + Ken Burns Zoom + Mouse Depth Parallax */}
       <motion.div
@@ -58,14 +58,14 @@ export default function HeritageHero3D() {
         />
       </motion.div>
 
-      {/* Warm Deep Navy & Golden Scrims so Typography Pops Cleanly */}
-      <div className="absolute inset-0 bg-gradient-to-r from-[#0C1220]/92 via-[#0C1220]/68 to-[#0C1220]/28 pointer-events-none" />
-      <div className="absolute inset-0 bg-gradient-to-t from-[#0C1220] via-transparent to-[#0C1220]/45 pointer-events-none" />
+      {/* Royal Velvet Crimson & Blush Scrims so Typography Pops Cleanly */}
+      <div className="absolute inset-0 bg-gradient-to-r from-[#4C0519]/92 via-[#6B0F26]/70 to-[#881337]/30 pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-t from-[#3B0714]/85 via-transparent to-[#4C0519]/45 pointer-events-none" />
       <div
-        className="absolute inset-0 opacity-25 pointer-events-none"
+        className="absolute inset-0 opacity-30 pointer-events-none"
         style={{
           background:
-            "radial-gradient(circle at 72% 35%, rgba(198,166,90,0.35), transparent 55%)",
+            "radial-gradient(circle at 72% 35%, rgba(251,113,133,0.42), transparent 55%)",
         }}
       />
 
@@ -74,12 +74,12 @@ export default function HeritageHero3D() {
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass-hud text-xs text-champagne"
+            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/95 text-[#3B0714] border border-rose-200 shadow-lg text-xs font-medium"
           >
-            <Crown className="w-3.5 h-3.5 text-gold" />
+            <Crown className="w-3.5 h-3.5 text-rose-700" />
             <span>Royal Heritage Hospitality</span>
-            <span>•</span>
-            <span className="inline-flex items-center gap-1 text-cyan-live">
+            <span className="text-rose-300">•</span>
+            <span className="inline-flex items-center gap-1 text-rose-700 font-semibold">
               <MapPin className="w-3 h-3" /> {hotel.address}
             </span>
           </motion.div>
@@ -91,7 +91,7 @@ export default function HeritageHero3D() {
             className="font-serif text-4xl sm:text-6xl lg:text-7xl font-semibold text-white leading-[1.05] drop-shadow-xl"
           >
             <span className="gold-shimmer-text">{hotel.hotelName}</span>
-            <span className="block text-xl sm:text-3xl lg:text-4xl text-champagne font-normal mt-2">
+            <span className="block text-xl sm:text-3xl lg:text-4xl text-rose-100 font-normal mt-2">
               {hotel.tagline}
             </span>
           </motion.h1>
@@ -100,9 +100,9 @@ export default function HeritageHero3D() {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.12 }}
-            className="text-sm sm:text-base text-slate-100 max-w-2xl leading-relaxed drop-shadow"
+            className="text-sm sm:text-base text-rose-50 max-w-2xl leading-relaxed drop-shadow"
           >
-            Experience serene courtyard fine-dining, {hotel.roomsCount}+ luxury
+            Experience serene courtyard fine-dining, {hotel.roomsCount} luxury
             heritage rooms &amp; suites, and grand celebrations ({hotel.lawnCapacity}
             )—seamlessly connected with instant QR ordering &amp; direct member
             privileges.
@@ -111,37 +111,37 @@ export default function HeritageHero3D() {
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <a
               href="#property-3d"
-              className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-gold-gradient text-obsidian font-semibold text-xs shadow-gold-glow hover:brightness-110 transition"
+              className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-gold-gradient text-white font-semibold text-xs shadow-gold-glow hover:brightness-110 transition"
             >
               <Compass className="w-4 h-4" />
               3D Experience &amp; Walkthrough
             </a>
             <Link
               href="/customer?table=T1"
-              className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full glass-panel text-champagne hover:border-gold text-xs font-semibold transition"
+              className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-white text-rose-800 hover:bg-rose-50 border border-rose-200 text-xs font-semibold shadow-lg transition"
             >
-              <UtensilsCrossed className="w-4 h-4 text-gold" />
+              <UtensilsCrossed className="w-4 h-4 text-rose-700" />
               Digital Menu &amp; Order
             </Link>
             <Link
               href="/customer?tab=booking"
-              className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full border border-white/25 bg-obsidian/65 text-white hover:border-gold text-xs font-medium transition"
+              className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full border border-rose-200/70 bg-[#4C0519]/75 text-white hover:bg-[#881337] text-xs font-medium transition"
             >
-              <BedDouble className="w-4 h-4 text-gold" />
+              <BedDouble className="w-4 h-4 text-rose-200" />
               Room &amp; Banquet Booking
             </Link>
             <Link
               href="/customer?tab=loyalty"
-              className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full border border-gold/40 bg-gold/10 text-champagne hover:bg-gold/20 text-xs font-semibold transition"
+              className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full border border-rose-300/60 bg-rose-50/90 text-rose-900 hover:bg-white text-xs font-semibold transition"
             >
-              <Award className="w-4 h-4 text-gold" />
+              <Award className="w-4 h-4 text-rose-700" />
               My Loyalty / Orders
             </Link>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 max-w-2xl">
             {[
-              { val: `${hotel.roomsCount}+`, lbl: "Heritage Rooms" },
+              { val: hotel.roomsCount, lbl: "Heritage Rooms" },
               { val: hotel.lawnCapacity, lbl: "Wedding Lawn Cap." },
               { val: "Instant", lbl: "Table QR Ordering" },
               {
@@ -150,16 +150,21 @@ export default function HeritageHero3D() {
                 isStar: true,
               },
             ].map((s) => (
-              <div key={s.lbl} className="glass-hud rounded-2xl p-3">
-                <div className="font-serif text-base sm:text-lg text-gold font-bold flex items-center gap-1">
+              <div
+                key={s.lbl}
+                className="rounded-2xl p-3 bg-white/95 border border-rose-200 shadow-md"
+              >
+                <div className="font-serif text-base sm:text-lg text-rose-800 font-bold flex items-center gap-1">
                   {s.isStar ? (
-                    <Star className="w-3.5 h-3.5 text-gold fill-gold shrink-0" />
+                    <Star className="w-3.5 h-3.5 text-rose-600 fill-rose-600 shrink-0" />
                   ) : (
-                    <Sparkles className="w-3.5 h-3.5 text-cyan-live shrink-0" />
+                    <Sparkles className="w-3.5 h-3.5 text-rose-600 shrink-0" />
                   )}
                   <span className="truncate">{s.val}</span>
                 </div>
-                <div className="text-[11px] text-slate-200 mt-0.5">{s.lbl}</div>
+                <div className="text-[11px] text-[#5E1929] font-medium mt-0.5">
+                  {s.lbl}
+                </div>
               </div>
             ))}
           </div>

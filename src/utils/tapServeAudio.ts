@@ -224,3 +224,14 @@ export function triggerStaffAlert(opts: {
   sendBrowserNotification(opts.title, opts.body, opts.tag);
   speakTapServeAlert(opts.hindiMessage, opts.soundEnabled, opts.chimeKind);
 }
+
+export function speakCustomerPaymentGreeting(opts: {
+  guestName: string;
+  hotelName: string;
+  amountFormatted: string;
+  soundEnabled?: boolean;
+}): void {
+  const cleanName = opts.guestName?.trim() || "अतिथि";
+  const msg = `नमस्ते ${cleanName} जी! ${opts.hotelName} में आपका हार्दिक धन्यवाद। आपका ${opts.amountFormatted} का पेमेंट सफलतापूर्वक पूरा हो गया है और आपकी रसीद तैयार है। आपका दिन शुभ हो, फिर पधारें!`;
+  speakTapServeAlert(msg, opts.soundEnabled ?? true, "success");
+}

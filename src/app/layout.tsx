@@ -40,7 +40,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0C1220",
+  themeColor: "#BE123C",
   width: "device-width",
   initialScale: 1,
 };
@@ -51,8 +51,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${playfair.variable} ${jakarta.variable} dark`}>
-      <body className="font-sans antialiased selection:bg-gold/30 selection:text-champagne min-h-screen flex flex-col">
+    <html lang="en" className={`${playfair.variable} ${jakarta.variable}`}>
+      <body className="font-sans antialiased selection:bg-rose-200 selection:text-rose-950 min-h-screen flex flex-col">
         <HospitalityProvider>
           <TapServeProvider>
             <Navbar />
