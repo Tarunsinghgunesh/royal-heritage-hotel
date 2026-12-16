@@ -7,194 +7,284 @@ import {
   Award,
   BedDouble,
   CalendarCheck,
+  CheckCircle2,
   Compass,
-  Sparkles,
+  PartyPopper,
   Star,
-  UtensilsCrossed,
+  Users,
 } from "lucide-react";
-import HeritageHero3D from "@/components/HeritageHero3D";
+import RotatingDishHero from "@/components/customer/RotatingDishHero";
+import TableBuilderSection from "@/components/customer/TableBuilderSection";
+import MenuFlipBook from "@/components/customer/MenuFlipBook";
 import Property3DExplorer from "@/components/Property3DExplorer";
 import SmartImage from "@/components/SmartImage";
 import { useTapServe } from "@/context/TapServeContext";
-import { AI_CONCIERGE_PROMPTS, ROOM_SHOWCASE_IMAGES } from "@/data/tapserveSeed";
+import { ROOM_SHOWCASE_IMAGES } from "@/data/tapserveSeed";
+import { DirectRoomBooking } from "@/types/tapserve";
 import { formatINR } from "@/utils/formatters";
+import { playLuxuryChime } from "@/utils/tapServeAudio";
+
+const TIME_SLOTS = [
+  "01:00 PM (Lunch)",
+  "07:30 PM (Sunset Courtyard)",
+  "09:00 PM (Candlelight)",
+];
 
 export default function HomePage() {
-  const { state } = useTapServe();
-  const [selectedPromptId, setSelectedPromptId] = useState(
-    AI_CONCIERGE_PROMPTS[0].id
-  );
+  const { state, createBooking, soundEnabled } = useTapServe();
   const hotel = state.hotelSettings;
 
-  const activePrompt =
-    AI_CONCIERGE_PROMPTS.find((p) => p.id === selectedPromptId) ||
-    AI_CONCIERGE_PROMPTS[0];
-
-  const suggestedDishes = state.menu.filter((m) =>
-    activePrompt.dishIds.includes(m.id)
+  // Interactive Table & Room Quick Booking Card state
+  const [quickBookType, setQuickBookType] = useState<"table" | "room" | "lawn">(
+    "table"
   );
+  const [quickDate, setQuickDate] = useState("2026-12-20");
+  const [quickTimeSlot, setQuickTimeSlot] = useState(TIME_SLOTS[1]);
+  const [quickGuests, setQuickGuests] = useState(4);
+  const [quickRoomType, setQuickRoomType] =
+    useState<DirectRoomBooking["roomType"]>("Jharokha@Rani Mahal");
+  const [quickName, setQuickName] = useState("");
+  const [quickMobile, setQuickMobile] = useState("");
+  const [quickSuccessId, setQuickSuccessId] = useState<string | null>(null);
+
+  const handleQuickBooking = (e: React.FormEvent) => {
+    e.preventDefault();
+    const estAmount =
+      quickBookType === "table"
+        ? quickGuests * 850
+        : quickBookType === "lawn"
+        ? 250000 + quickGuests * 2450
+        : quickRoomType === "Jharokha@Rani Mahal"
+        ? 22500
+        : quickRoomType === "Family Courtyard Villa"
+        ? 36000
+        : 12500;
+
+    const bk = createBooking({
+      guestName: quickName.trim() || "Heritage Guest",
+      guestMobile: quickMobile.trim() || "9829012345",
+      guestEmail: "guest@grandbarso.in",
+      roomType:
+        quickBookType === "lawn"
+          ? "Royal Darbar Banquet / Lawn"
+          : quickRoomType,
+      roomCode:
+        quickBookType === "table"
+          ? `T-${quickGuests}P`
+          : quickBookType === "lawn"
+          ? "650 Seating / 1000 Floating"
+          : "R101",
+      checkInDate: quickDate,
+      checkOutDate: quickDate,
+      guests: quickGuests,
+      estimatedAmount: estAmount,
+      notes:
+        quickBookType === "table"
+          ? `Table Reservation • ${quickTimeSlot}`
+          : quickBookType === "lawn"
+          ? `Wedding Lawn Inquiry • ${quickGuests} guests`
+          : "Direct Suite Booking",
+    });
+    playLuxuryChime("success", soundEnabled);
+    setQuickSuccessId(bk.id);
+    setQuickName("");
+    setQuickMobile("");
+  };
 
   return (
-    <div className="space-y-20 pb-20">
-      {/* 1. Full-Bleed Heritage Palace Hero */}
-      <HeritageHero3D />
+    <div className="wok-paper space-y-20 pb-20">
+      {/* 1. Splash & Rotating 360° Signature Dish Hero */}
+      <RotatingDishHero />
 
-      {/* 2. Interactive 360° Property & Table/Suite Explorer */}
+      {/* 2. "SET YOUR OWN TABLE" Interactive Visual Platter Builder */}
+      <TableBuilderSection />
+
+      {/* 3. ORGANISED FULL MENU — 3D INTERACTIVE FLIP-BOOK ("OPEN THE BOOK") */}
+      <MenuFlipBook />
+
+      {/* 4. 3D/360° Real Photo Property Explorer + Instant Table & Room Booking Card */}
       <section
         id="property-3d"
-        className="max-w-[1400px] mx-auto px-4 sm:px-6 space-y-6 scroll-mt-24"
+        className="max-w-[1400px] mx-auto px-4 sm:px-6 space-y-8 scroll-mt-24"
       >
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.22em] text-rose-700 font-bold mb-1.5">
+            <div className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.22em] text-[#9E1B32] font-bold mb-1.5">
               <Compass className="w-3.5 h-3.5" />
               360° Interactive Spatial Tour
             </div>
-            <h2 className="font-serif text-3xl sm:text-4xl font-bold text-[#3B0714]">
-              Explore {hotel.hotelName} in 360°
+            <h2 className="font-serif text-3xl sm:text-4xl font-bold text-[#111827]">
+              Courtyard Dining, Jharokha Suites &amp; Wedding Lawn
             </h2>
-            <p className="text-xs sm:text-sm text-[#6B2135] mt-1">
-              Drag to look around Courtyard Dining tables, Heritage Suites, and
-              the Grand Wedding Lawn, or tap any pin to browse the menu and
-              reserve instantly.
+            <p className="text-xs sm:text-sm text-[#475569] mt-1">
+              Drag to inspect tables, rooms, pool, and our {hotel.lawnCapacity}{" "}
+              Wedding Lawn—or reserve instantly below.
             </p>
           </div>
           <Link
             href="/customer?table=T1"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gold-gradient text-white font-semibold text-xs shadow-gold-glow self-start hover:brightness-110 transition"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#9E1B32] hover:bg-[#E11D48] text-white font-semibold text-xs shadow-crimson-glow self-start transition"
           >
-            <UtensilsCrossed className="w-3.5 h-3.5" />
-            Order Now
+            Order Direct &amp; Pay UPI <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
 
         <Property3DExplorer />
-      </section>
 
-      {/* 3. AI Smart Concierge ("Aaj Kya Try Karein?") */}
-      <section className="max-w-[1400px] mx-auto px-4 sm:px-6">
-        <div className="luxury-white-card rounded-3xl p-6 sm:p-8 space-y-6">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-rose-100 pb-5">
-            <div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-800 text-[11px] font-bold mb-2">
-                <Sparkles className="w-3.5 h-3.5 text-rose-600" />
-                Chef&rsquo;s AI Tasting Guide
-              </div>
-              <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#3B0714]">
-                &ldquo;Aaj Kya Try Karein?&rdquo; — Curated Dishes &amp; Combos
-              </h2>
-              <p className="text-xs sm:text-sm text-[#6B2135] mt-1">
-                Freshly prepared Rajasthani royal specialties, tandoor platters,
-                and signature mocktails served to your table or suite.
-              </p>
+        {/* Interactive Table & Room Quick Reservation Card */}
+        <div className="wok-card rounded-3xl p-6 sm:p-8 grid lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-5 space-y-3">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#9E1B32]/10 border border-[#9E1B32]/25 text-[#9E1B32] text-[11px] font-bold uppercase tracking-wider">
+              <CalendarCheck className="w-3.5 h-3.5" /> Zero-Commission Reservation
             </div>
-
-            <Link
-              href={activePrompt.actionHref}
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-gold-gradient text-white hover:brightness-110 font-semibold text-xs shrink-0 shadow-gold-glow transition"
-            >
-              {activePrompt.actionLabel}
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {AI_CONCIERGE_PROMPTS.map((prompt) => {
-              const active = prompt.id === activePrompt.id;
-              return (
-                <button
-                  key={prompt.id}
-                  type="button"
-                  onClick={() => setSelectedPromptId(prompt.id)}
-                  className={`px-4 py-2 rounded-full text-xs font-semibold transition border ${
-                    active
-                      ? "bg-gold-gradient text-white border-rose-700 shadow-gold-glow"
-                      : "bg-rose-50 text-[#3B0714] border-rose-200 hover:border-rose-500 hover:bg-rose-100"
-                  }`}
-                >
-                  {prompt.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="rounded-2xl bg-gradient-to-r from-[#881337] to-[#BE123C] text-white p-4 sm:p-5 flex items-start gap-3 shadow-gold-glow">
-            <Sparkles className="w-5 h-5 text-rose-200 shrink-0 mt-0.5" />
-            <div>
-              <div className="text-xs uppercase tracking-wider text-rose-200 font-semibold">
-                {activePrompt.hindiPrompt}
-              </div>
-              <p className="text-sm text-white mt-1 leading-relaxed">
-                {activePrompt.recommendation}
-              </p>
-            </div>
-          </div>
-
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {suggestedDishes.map((dish) => (
-              <div
-                key={dish.id}
-                className="rounded-2xl border border-rose-200 bg-rose-50/50 overflow-hidden flex flex-col justify-between group hover:shadow-gold-glow transition"
-              >
-                <div>
-                  <div className="h-36 relative overflow-hidden">
-                    <SmartImage
-                      src={dish.image}
-                      alt={dish.name}
-                      className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
-                    />
-                    <span
-                      className={`absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/95 ${
-                        dish.isVeg ? "text-emerald-700" : "text-rose-700"
-                      }`}
-                    >
-                      {dish.isVeg ? "● VEG" : "▲ NON-VEG"}
-                    </span>
-                    <span className="absolute bottom-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-rose-800 text-white font-serif text-xs font-semibold shadow">
-                      {formatINR(dish.price)}
-                    </span>
-                  </div>
-                  <div className="p-3.5">
-                    <div className="text-[10px] uppercase tracking-wider text-rose-700 font-bold">
-                      {dish.category}
-                    </div>
-                    <h3 className="font-serif text-base font-bold text-[#3B0714] mt-0.5">
-                      {dish.name}
-                    </h3>
-                    <p className="text-[11px] text-[#6B2135] line-clamp-2 mt-1">
-                      {dish.description}
-                    </p>
-                  </div>
-                </div>
-                <div className="px-3.5 pb-3.5">
-                  <Link
-                    href="/customer?table=T1"
-                    className="block w-full py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-center text-xs font-semibold transition"
+            <h3 className="font-serif text-2xl sm:text-3xl font-bold text-[#111827]">
+              Instant Table, Suite &amp; Wedding Reservation
+            </h3>
+            <p className="text-xs text-[#475569] leading-relaxed">
+              Lock a courtyard table, book <strong>Jharokha@Rani Mahal</strong>, or request our{" "}
+              <strong>{hotel.lawnCapacity}</strong> lawn—synced live to Reception.
+            </p>
+            <div className="flex flex-wrap gap-2 pt-1">
+              {(
+                [
+                  { id: "table", label: "Courtyard Table", icon: Users },
+                  { id: "room", label: "Heritage Suite", icon: BedDouble },
+                  { id: "lawn", label: "Wedding Lawn", icon: PartyPopper },
+                ] as const
+              ).map((m) => {
+                const Icon = m.icon;
+                const active = quickBookType === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => {
+                      setQuickBookType(m.id);
+                      setQuickGuests(m.id === "lawn" ? 650 : m.id === "room" ? 2 : 4);
+                    }}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-semibold border flex items-center gap-1.5 transition ${
+                      active
+                        ? "bg-[#9E1B32] border-[#9E1B32] text-white"
+                        : "bg-[#FAF6EE] border-[#C6A65A]/50 text-[#111827]"
+                    }`}
                   >
-                    Order to Table / Room →
-                  </Link>
-                </div>
-              </div>
-            ))}
+                    <Icon className="w-3.5 h-3.5" />
+                    {m.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
+
+          <form
+            onSubmit={handleQuickBooking}
+            className="lg:col-span-7 bg-[#FAF6EE] border border-[#C6A65A]/55 rounded-2xl p-5 space-y-3"
+          >
+            {quickSuccessId && (
+              <div className="rounded-xl bg-emerald-50 border border-emerald-300 px-3.5 py-2.5 text-xs text-emerald-800 font-semibold flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                Confirmed ({quickSuccessId})! Synced live to Reception Manager.
+              </div>
+            )}
+
+            <div className="grid sm:grid-cols-3 gap-2.5">
+              <input
+                type="date"
+                value={quickDate}
+                onChange={(e) => setQuickDate(e.target.value)}
+                className="rounded-xl bg-white border border-[#C6A65A]/50 px-3 py-2 text-xs text-[#111827]"
+              />
+              {quickBookType === "table" ? (
+                <select
+                  value={quickTimeSlot}
+                  onChange={(e) => setQuickTimeSlot(e.target.value)}
+                  className="rounded-xl bg-white border border-[#C6A65A]/50 px-3 py-2 text-xs text-[#111827]"
+                >
+                  {TIME_SLOTS.map((ts) => (
+                    <option key={ts} value={ts}>
+                      {ts}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <select
+                  value={quickRoomType}
+                  onChange={(e) =>
+                    setQuickRoomType(
+                      e.target.value as DirectRoomBooking["roomType"]
+                    )
+                  }
+                  className="rounded-xl bg-white border border-[#C6A65A]/50 px-3 py-2 text-xs text-[#111827]"
+                >
+                  <option value="Jharokha@Rani Mahal">Jharokha@Rani Mahal</option>
+                  <option value="Heritage Deluxe Suite">Heritage Deluxe Suite</option>
+                  <option value="Family Courtyard Villa">Family Courtyard Villa</option>
+                </select>
+              )}
+              <div className="flex gap-1">
+                {(quickBookType === "lawn"
+                  ? [300, 650, 1000]
+                  : [2, 4, 6]
+                ).map((cnt) => (
+                  <button
+                    key={cnt}
+                    type="button"
+                    onClick={() => setQuickGuests(cnt)}
+                    className={`flex-1 rounded-xl text-xs font-bold border transition ${
+                      quickGuests === cnt
+                        ? "bg-[#9E1B32] border-[#9E1B32] text-white"
+                        : "bg-white border-[#C6A65A]/50 text-[#111827]"
+                    }`}
+                  >
+                    {cnt}P
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid sm:grid-cols-3 gap-2.5">
+              <input
+                type="text"
+                required
+                value={quickName}
+                onChange={(e) => setQuickName(e.target.value)}
+                placeholder="Your Full Name"
+                className="rounded-xl bg-white border border-[#C6A65A]/50 px-3 py-2 text-xs text-[#111827]"
+              />
+              <input
+                type="text"
+                required
+                value={quickMobile}
+                onChange={(e) => setQuickMobile(e.target.value)}
+                placeholder="Mobile Number"
+                className="rounded-xl bg-white border border-[#C6A65A]/50 px-3 py-2 text-xs text-[#111827]"
+              />
+              <button
+                type="submit"
+                className="py-2.5 px-4 rounded-xl bg-[#9E1B32] hover:bg-[#E11D48] text-white font-semibold text-xs shadow-crimson-glow transition"
+              >
+                Reserve Instant
+              </button>
+            </div>
+          </form>
         </div>
       </section>
 
-      {/* 4. Heritage Rooms & Grand Celebrations */}
+      {/* 5. Heritage Suites Showcase */}
       <section className="max-w-[1400px] mx-auto px-4 sm:px-6 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.22em] text-rose-700 font-bold mb-1.5">
+            <div className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.22em] text-[#9E1B32] font-bold mb-1.5">
               <BedDouble className="w-3.5 h-3.5" />
               {hotel.roomsCount} Luxury Heritage Rooms &amp; Suites
             </div>
-            <h2 className="font-serif text-3xl sm:text-4xl font-bold text-[#3B0714]">
-              Suites, Courtyard Stays &amp; Grand Banquets
+            <h2 className="font-serif text-3xl sm:text-4xl font-bold text-[#111827]">
+              Sandstone Suites &amp; Courtyard Villas
             </h2>
           </div>
           <Link
             href="/customer?tab=booking"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white border border-rose-300 text-rose-800 hover:bg-rose-50 text-xs font-semibold shadow-sm"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white border border-[#C6A65A] text-[#9E1B32] hover:bg-[#9E1B32] hover:text-white text-xs font-semibold transition"
           >
             Book Room / Banquet <ArrowRight className="w-3.5 h-3.5" />
           </Link>
@@ -204,7 +294,7 @@ export default function HomePage() {
           {ROOM_SHOWCASE_IMAGES.map((r) => (
             <div
               key={r.name}
-              className="luxury-white-card rounded-3xl overflow-hidden flex flex-col justify-between group"
+              className="wok-card rounded-3xl overflow-hidden flex flex-col justify-between group"
             >
               <div>
                 <div className="h-44 relative overflow-hidden">
@@ -213,18 +303,18 @@ export default function HomePage() {
                     alt={r.name}
                     className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
                   />
-                  <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-rose-800/95 text-white text-[10px] font-semibold">
+                  <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#9E1B32] text-white text-[10px] font-semibold">
                     {r.tag}
                   </span>
                 </div>
                 <div className="p-4">
-                  <h3 className="font-serif text-lg font-bold text-[#3B0714]">
+                  <h3 className="font-serif text-lg font-bold text-[#111827]">
                     {r.name}
                   </h3>
-                  <div className="text-sm font-bold text-rose-700 mt-1">
+                  <div className="text-sm font-bold text-[#9E1B32] mt-1">
                     {formatINR(r.rate)}{" "}
-                    <span className="text-xs font-normal text-[#6B2135]">
-                      / night • Direct Best Rate
+                    <span className="text-xs font-normal text-[#475569]">
+                      / night • 0% OTA Fee
                     </span>
                   </div>
                 </div>
@@ -232,7 +322,7 @@ export default function HomePage() {
               <div className="p-4 pt-0">
                 <Link
                   href="/customer?tab=booking"
-                  className="block w-full py-2.5 rounded-xl bg-gold-gradient hover:brightness-110 text-white text-center text-xs font-semibold shadow-gold-glow transition"
+                  className="block w-full py-2.5 rounded-xl bg-[#9E1B32] hover:bg-[#E11D48] text-white text-center text-xs font-semibold transition"
                 >
                   Reserve Direct
                 </Link>
@@ -242,41 +332,34 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 5. Royal Guest Privileges & Loyalty */}
+      {/* 6. Royal Guest Loyalty & Google Review Highlight */}
       <section className="max-w-[1400px] mx-auto px-4 sm:px-6">
-        <div className="glass-panel rounded-3xl p-6 sm:p-8 shadow-gold-glow grid lg:grid-cols-12 gap-6 items-center">
+        <div className="rounded-3xl bg-crimson-gradient text-white p-6 sm:p-8 border-2 border-[#C6A65A] shadow-crimson-glow grid lg:grid-cols-12 gap-6 items-center">
           <div className="lg:col-span-8 space-y-2.5">
-            <div className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-rose-700 font-bold">
+            <div className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-[#EAD9A6] font-bold">
               <Award className="w-4 h-4" />
-              Direct Guest Loyalty &amp; Instant Rewards
+              Direct Guest Loyalty &amp; {hotel.googleRating}★ Verified Hospitality
             </div>
-            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#3B0714]">
-              Enjoy Member Savings, Instant Kitchen Tracking &amp;{" "}
-              {hotel.googleRating}★ Hospitality
+            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-white">
+              Unlock Member Pricing, Instant UPI Billing &amp; VIP Loyalty Rewards
             </h2>
-            <p className="text-xs sm:text-sm text-[#6B2135] leading-relaxed max-w-2xl">
-              Order directly from your table or suite to unlock complimentary
-              loyalty points, instant member privileges (code{" "}
-              <strong className="text-rose-800">BARSO5</strong> or{" "}
-              <strong className="text-emerald-700">WELCOME10</strong>), and
-              live kitchen status updates—rated {hotel.googleRating}★ across{" "}
-              {hotel.reviewCount}+ verified guest reviews.
+            <p className="text-xs sm:text-sm text-[#FAF6EE]/90 leading-relaxed max-w-2xl">
+              Enter your mobile number or email during ordering to load your Digital Loyalty Card, apply <strong className="text-[#EAD9A6]">BARSO5</strong> / <strong className="text-[#EAD9A6]">WELCOME10</strong>, receive instant GST Tax Invoices via email, and join {hotel.reviewCount}+ five-star reviewers.
             </p>
           </div>
           <div className="lg:col-span-4 flex flex-wrap lg:justify-end gap-3">
             <Link
               href="/customer?tab=loyalty"
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-gold-gradient text-white font-semibold text-xs shadow-gold-glow hover:brightness-110 transition"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-[#EAD9A6] hover:bg-white text-[#111827] font-bold text-xs shadow-gold-glow transition"
             >
-              <Star className="w-4 h-4 fill-white" />
-              View My Loyalty Card
+              <Star className="w-4 h-4 fill-[#9E1B32] text-[#9E1B32]" />
+              My Loyalty &amp; Orders
             </Link>
             <Link
-              href="/customer?tab=booking"
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-full border border-rose-300 bg-rose-50 text-rose-800 font-semibold text-xs hover:bg-rose-100 transition"
+              href="/customer?table=T1"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-full border border-[#EAD9A6]/60 text-white font-semibold text-xs hover:bg-white/15 transition"
             >
-              <CalendarCheck className="w-4 h-4 text-rose-700" />
-              Plan Wedding / Event
+              Scan / Order Now
             </Link>
           </div>
         </div>

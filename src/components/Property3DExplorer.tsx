@@ -418,8 +418,8 @@ export default function Property3DExplorer() {
                 }}
                 className={`px-4 py-2 rounded-full text-xs font-semibold transition flex items-center gap-2 ${
                   active
-                    ? "bg-gold-gradient text-white shadow-gold-glow"
-                    : "bg-white text-[#3B0714] border border-rose-200 hover:border-rose-500"
+                    ? "bg-[#9E1B32] text-white shadow-crimson-glow"
+                    : "bg-white text-[#111827] border border-[#C6A65A]/55 hover:border-[#9E1B32]"
                 }`}
               >
                 <Compass className="w-3.5 h-3.5" />
@@ -429,7 +429,7 @@ export default function Property3DExplorer() {
           })}
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#5E1929] font-medium">
+        <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#475569] font-medium">
           <span className="inline-flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> Available Table
           </span>
@@ -437,13 +437,13 @@ export default function Property3DExplorer() {
             <span className="w-2.5 h-2.5 rounded-full bg-amber-500" /> Live Active Order
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-rose-600" /> Suite / Venue Pin
+            <span className="w-2.5 h-2.5 rounded-full bg-[#9E1B32]" /> Suite / Venue Pin
           </span>
         </div>
       </div>
 
       {/* Quick Jump Pin Bar (T1-T15 or R101-R104) */}
-      <div className="glass-hud rounded-2xl p-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+      <div className="rounded-2xl bg-[#9E1B32] border border-[#C6A65A] p-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
         {activeTab.hotspots.map((hs) => {
           const liveOrders = hs.unitCode
             ? unitOrdersMap.get(hs.unitCode) || []
@@ -457,8 +457,8 @@ export default function Property3DExplorer() {
               onClick={() => focusHotspot(hs)}
               className={`px-3 py-1.5 rounded-xl text-[11px] font-semibold whitespace-nowrap border transition flex items-center gap-1.5 ${
                 isSelected
-                  ? "bg-gold-gradient text-white border-rose-300"
-                  : "bg-white/15 text-white border-white/25 hover:border-rose-300"
+                  ? "bg-[#EAD9A6] text-[#111827] border-[#EAD9A6]"
+                  : "bg-white/15 text-white border-white/25 hover:border-[#EAD9A6]"
               }`}
             >
               <span
@@ -467,7 +467,7 @@ export default function Property3DExplorer() {
                     ? "bg-amber-400 animate-pulse"
                     : hs.kind === "table"
                     ? "bg-emerald-400"
-                    : "bg-rose-300"
+                    : "bg-[#EAD9A6]"
                 }`}
               />
               {hs.unitCode || hs.label}
@@ -482,16 +482,16 @@ export default function Property3DExplorer() {
       </div>
 
       {/* Photorealistic 360° Sphere Viewport */}
-      <div className="relative rounded-3xl overflow-hidden border border-rose-300 shadow-gold-glow bg-[#4C0519]">
+      <div className="relative rounded-3xl overflow-hidden border-2 border-[#C6A65A] shadow-2xl bg-[#111827]">
         <div
           ref={mountRef}
           className="w-full h-[460px] sm:h-[560px] cursor-grab active:cursor-grabbing select-none"
         />
 
         {loading && (
-          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-rose-950/85 backdrop-blur-md">
-            <div className="w-9 h-9 rounded-full border-2 border-rose-400 border-t-transparent animate-spin mb-2" />
-            <span className="text-xs uppercase tracking-widest text-rose-100">
+          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#0B0D12]/85 backdrop-blur-md">
+            <div className="w-9 h-9 rounded-full border-2 border-[#C6A65A] border-t-transparent animate-spin mb-2" />
+            <span className="text-xs uppercase tracking-widest text-[#EAD9A6]">
               Loading Photorealistic 360° View...
             </span>
           </div>
@@ -608,9 +608,9 @@ export default function Property3DExplorer() {
 
         {/* Bottom-Left Live Status Card + Action Buttons */}
         <div className="absolute bottom-4 left-4 right-4 z-20 flex flex-col md:flex-row md:items-end justify-between gap-3 pointer-events-none">
-          <div className="pointer-events-auto rounded-2xl bg-white/95 backdrop-blur-xl border border-rose-200 p-4 max-w-md space-y-2 shadow-gold-glow text-[#3B0714]">
+          <div className="pointer-events-auto rounded-2xl bg-[#FAF6EE]/95 backdrop-blur-xl border-2 border-[#C6A65A] p-4 max-w-md space-y-2 shadow-xl text-[#111827]">
             <div className="flex items-center justify-between gap-3">
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-700">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#9E1B32]">
                 {selectedHotspot.kind === "table" ? (
                   <UtensilsCrossed className="w-3.5 h-3.5" />
                 ) : selectedHotspot.kind === "room" ? (
@@ -620,15 +620,15 @@ export default function Property3DExplorer() {
                 )}
                 {selectedHotspot.label}
               </span>
-              <span className="px-2.5 py-0.5 rounded-full bg-rose-100 text-[10px] text-rose-800 font-semibold">
+              <span className="px-2.5 py-0.5 rounded-full bg-[#9E1B32]/10 text-[10px] text-[#9E1B32] font-bold">
                 {selectedHotspot.priceOrSeats}
               </span>
             </div>
 
-            <div className="text-xs text-[#3B0714] font-semibold">
+            <div className="text-xs text-[#111827] font-bold">
               {selectedHotspot.subtitle}
             </div>
-            <p className="text-[11px] text-[#6B2135] leading-relaxed">
+            <p className="text-[11px] text-[#475569] leading-relaxed">
               {selectedHotspot.detail}
             </p>
 
@@ -644,7 +644,7 @@ export default function Property3DExplorer() {
                 </span>
               </div>
             ) : (
-              <div className="text-[11px] text-emerald-700 font-medium flex items-center gap-1.5">
+              <div className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1.5">
                 <Sparkles className="w-3 h-3" /> Available — Ready for Instant QR Ordering
               </div>
             )}
@@ -653,16 +653,16 @@ export default function Property3DExplorer() {
           <div className="pointer-events-auto flex flex-wrap gap-2 self-start md:self-end">
             <Link
               href={selectedHotspot.href}
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-gold-gradient text-white font-semibold text-xs shadow-gold-glow hover:brightness-110 transition"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-[#9E1B32] hover:bg-[#E11D48] text-white font-semibold text-xs shadow-crimson-glow transition"
             >
               Open TapServe ({selectedHotspot.unitCode || "Menu"})
               <ArrowUpRight className="w-4 h-4" />
             </Link>
             <Link
               href="/customer?tab=booking"
-              className="inline-flex items-center gap-1.5 px-4 py-3 rounded-full bg-white text-rose-800 border border-rose-200 text-xs font-semibold hover:bg-rose-50 transition shadow-md"
+              className="inline-flex items-center gap-1.5 px-4 py-3 rounded-full bg-[#FAF6EE] text-[#111827] border-2 border-[#C6A65A] text-xs font-bold hover:bg-white transition shadow-md"
             >
-              <BedDouble className="w-4 h-4 text-rose-700" /> Book Stay / Event
+              <BedDouble className="w-4 h-4 text-[#9E1B32]" /> Book Stay / Event
             </Link>
           </div>
         </div>

@@ -15,7 +15,7 @@ import {
   ShieldCheck,
   Compass,
   UtensilsCrossed,
-  BedDouble,
+  BookOpen,
   Award,
   TrendingUp,
 } from "lucide-react";
@@ -23,6 +23,7 @@ import { useTapServe } from "@/context/TapServeContext";
 import { IosInstallModal, usePwaInstall } from "./PwaManager";
 
 const STAFF_PREFIXES = [
+  "/admin",
   "/staff",
   "/manager",
   "/kitchen",
@@ -75,7 +76,7 @@ function getIsolatedRoleMeta(pathname: string) {
   }
   return {
     key: "staff",
-    badge: "Admin Launchpad",
+    badge: "Staff Launchpad",
     homeHref: "/staff",
     isOwnerOrAdmin: true,
   };
@@ -90,57 +91,63 @@ export default function Navbar() {
     alertsArmed,
     armPushAndVoice,
     disarmPushAndVoice,
+    guestCart,
   } = useTapServe();
   const { isIos, isStandalone, showIosGuide, setShowIosGuide, triggerInstall } =
     usePwaInstall();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  // /admin renders its own full-screen Aurelia Grand Obsidian Sidebar + Top Header
+  if (pathname.startsWith("/admin")) {
+    return null;
+  }
+
   const isStaffRoute = STAFF_PREFIXES.some((prefix) =>
     pathname.startsWith(prefix)
   );
   const hotel = state.hotelSettings;
+  const cartCount = Object.values(guestCart).reduce((s, q) => s + q, 0);
 
   // =========================================================================
-  // 1. PUBLIC CUSTOMER NAVBAR (/ & /customer & guest routes)
+  // 1. PUBLIC CUSTOMER NAVBAR ("The Wok" Ivory / Heritage Crimson / Gold)
+  // Zero staff/admin links!
   // =========================================================================
   if (!isStaffRoute) {
     const publicLinks = [
       {
+        href: "/#set-your-table",
+        label: "Set Your Table",
+        icon: UtensilsCrossed,
+      },
+      {
+        href: "/#menu-flipbook",
+        label: "Menu Flip-Book",
+        icon: BookOpen,
+      },
+      {
         href: "/#property-3d",
-        label: "3D Experience",
+        label: "3D & Rooms",
         icon: Compass,
-        active: pathname === "/",
       },
       {
         href: "/customer?table=T1",
-        label: "Digital Menu & Order",
+        label: cartCount > 0 ? `Order (${cartCount})` : "Order & Checkout",
         icon: UtensilsCrossed,
-        active: pathname.startsWith("/customer"),
-      },
-      {
-        href: "/customer?tab=booking",
-        label: "Room & Banquet Booking",
-        icon: BedDouble,
-        active:
-          pathname.startsWith("/rooms") || pathname.startsWith("/banquets"),
+        highlight: pathname.startsWith("/customer"),
       },
       {
         href: "/customer?tab=loyalty",
-        label: "My Loyalty / Orders",
+        label: "Loyalty",
         icon: Award,
-        active: pathname.startsWith("/stay"),
       },
     ];
 
     return (
-      <header className="sticky top-0 z-40 border-b border-rose-200 bg-white/90 backdrop-blur-xl shadow-sm no-print">
+      <header className="sticky top-0 z-40 border-b border-[#C6A65A]/45 bg-[#FAF6EE]/95 backdrop-blur-xl shadow-sm no-print">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-3 group shrink-0">
-            <div
-              className="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-100 to-white border-2 flex items-center justify-center shadow-gold-glow group-hover:scale-105 transition overflow-hidden"
-              style={{ borderColor: hotel.primaryColor || "#BE123C" }}
-            >
+            <div className="w-10 h-10 rounded-full bg-[#9E1B32] border-2 border-[#C6A65A] flex items-center justify-center shadow-gold-glow group-hover:scale-105 transition overflow-hidden">
               {hotel.logoUrl ? (
                 <img
                   src={hotel.logoUrl}
@@ -148,17 +155,14 @@ export default function Navbar() {
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <Crown
-                  className="w-5 h-5"
-                  style={{ color: hotel.primaryColor || "#BE123C" }}
-                />
+                <Crown className="w-5 h-5 text-[#EAD9A6]" />
               )}
             </div>
             <div>
-              <div className="font-serif text-base sm:text-lg font-bold tracking-wide text-[#3B0714] leading-tight">
+              <div className="font-serif text-base sm:text-lg font-bold tracking-wide text-[#111827] leading-tight">
                 {hotel.hotelName}
               </div>
-              <div className="text-[10px] sm:text-[11px] text-rose-700 font-medium truncate max-w-[190px] sm:max-w-[280px]">
+              <div className="text-[10px] sm:text-[11px] text-[#9E1B32] font-semibold truncate max-w-[190px] sm:max-w-[290px]">
                 {hotel.address}
               </div>
             </div>
@@ -166,7 +170,7 @@ export default function Navbar() {
 
           <nav
             aria-label="Guest Navigation"
-            className="hidden lg:flex items-center gap-1 p-1 rounded-full bg-rose-50/95 border border-rose-200"
+            className="hidden lg:flex items-center gap-1 p-1 rounded-full bg-white border border-[#C6A65A]/40 shadow-sm"
           >
             {publicLinks.map((link) => {
               const Icon = link.icon;
@@ -174,10 +178,10 @@ export default function Navbar() {
                 <Link
                   key={link.label}
                   href={link.href}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition flex items-center gap-1.5 whitespace-nowrap ${
-                    link.active
-                      ? "bg-gold-gradient text-white font-semibold shadow-gold-glow"
-                      : "text-[#5E1929] hover:text-rose-700 hover:bg-rose-100/80"
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5 whitespace-nowrap ${
+                    link.highlight
+                      ? "bg-[#9E1B32] text-white shadow-crimson-glow"
+                      : "text-[#111827] hover:text-[#9E1B32] hover:bg-[#FAF6EE]"
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -190,7 +194,7 @@ export default function Navbar() {
           <button
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
-            className="lg:hidden p-2 rounded-xl border border-rose-300 bg-rose-50 text-rose-800 hover:bg-rose-100"
+            className="lg:hidden p-2 rounded-xl border border-[#C6A65A]/50 bg-white text-[#9E1B32] hover:bg-[#FAF6EE]"
             aria-label="Toggle Menu"
           >
             {mobileMenuOpen ? (
@@ -202,7 +206,7 @@ export default function Navbar() {
         </div>
 
         {mobileMenuOpen && (
-          <div className="lg:hidden border-t border-rose-200 bg-white/95 px-4 py-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div className="lg:hidden border-t border-[#C6A65A]/30 bg-white px-4 py-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
             {publicLinks.map((link) => {
               const Icon = link.icon;
               return (
@@ -210,10 +214,10 @@ export default function Navbar() {
                   key={link.label}
                   href={link.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`px-3 py-2.5 rounded-xl text-xs font-medium flex items-center gap-2 border ${
-                    link.active
-                      ? "bg-gold-gradient text-white font-semibold border-rose-600"
-                      : "bg-rose-50 text-[#3B0714] border-rose-200"
+                  className={`px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 border ${
+                    link.highlight
+                      ? "bg-[#9E1B32] text-white border-[#9E1B32]"
+                      : "bg-[#FAF6EE] text-[#111827] border-[#C6A65A]/40"
                   }`}
                 >
                   <Icon className="w-4 h-4" />
@@ -228,20 +232,17 @@ export default function Navbar() {
   }
 
   // =========================================================================
-  // 2. STRICTLY ISOLATED STAFF / OWNER HEADERS
-  // Manager sees ONLY Manager; Kitchen sees ONLY Kitchen; Waiter sees ONLY Waiter;
-  // Founder sees Owner Suite + Studio shortcuts; Admin sees Launchpad.
+  // 2. ISOLATED STAFF / ADMIN HEADERS ("Aurelia Grand" Obsidian Theme)
   // =========================================================================
   const role = getIsolatedRoleMeta(pathname);
   const isAlertsActive = alertsArmed && soundEnabled;
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-rose-200 bg-white/95 backdrop-blur-xl shadow-sm no-print">
+      <header className="sticky top-0 z-40 border-b border-[#242936] bg-[#0B0D12]/95 backdrop-blur-xl no-print">
         <div className="max-w-[1440px] mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
-          {/* Isolated Role Brand */}
           <Link href={role.homeHref} className="flex items-center gap-2.5 group shrink-0">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-rose-100 to-white border border-rose-400 flex items-center justify-center shadow-gold-glow group-hover:scale-105 transition overflow-hidden">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#161922] border border-[#F59E0B]/50 flex items-center justify-center shadow-amber-glow group-hover:scale-105 transition overflow-hidden">
               {hotel.logoUrl ? (
                 <img
                   src={hotel.logoUrl}
@@ -249,19 +250,19 @@ export default function Navbar() {
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <Crown className="w-5 h-5 text-rose-700" />
+                <Crown className="w-5 h-5 text-[#F59E0B]" />
               )}
             </div>
             <div>
-              <div className="font-serif text-sm sm:text-base font-bold tracking-wide text-[#3B0714] leading-tight flex items-center gap-2">
+              <div className="font-serif text-sm sm:text-base font-bold tracking-wide text-white leading-tight flex items-center gap-2">
                 <span>{hotel.hotelName}</span>
-                <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-rose-700 text-white font-sans uppercase tracking-wider">
+                <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-[#F59E0B]/20 border border-[#F59E0B]/40 text-[#F59E0B] font-sans uppercase tracking-wider">
                   {role.badge}
                 </span>
               </div>
-              <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.14em] text-rose-700 font-semibold truncate max-w-[210px] sm:max-w-[290px]">
-                <span className="inline-flex items-center gap-1 text-emerald-700">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
+              <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.14em] text-slate-400 font-semibold truncate max-w-[210px] sm:max-w-[290px]">
+                <span className="inline-flex items-center gap-1 text-[#10B981]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
                   {syncMode === "supabase-realtime" ? "Cloud Synced" : "Live Sync"}
                 </span>
                 <span>•</span>
@@ -270,40 +271,45 @@ export default function Navbar() {
             </div>
           </Link>
 
-          {/* Owner / Admin ONLY Shortcuts (Never shown to Manager, Kitchen, or Waiter) */}
           {role.isOwnerOrAdmin && (
             <nav
               aria-label="Owner Shortcuts"
-              className="hidden lg:flex items-center gap-1 p-1 rounded-full bg-rose-50 border border-rose-200"
+              className="hidden lg:flex items-center gap-1 p-1 rounded-full bg-[#161922] border border-[#242936]"
             >
+              <Link
+                href="/admin"
+                className="px-3 py-1.5 rounded-full text-xs font-semibold bg-gold-gradient text-[#0B0D12] shadow-amber-glow flex items-center gap-1.5"
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                Aurelia Admin
+              </Link>
               <Link
                 href="/staff"
                 className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition ${
                   pathname.startsWith("/staff")
-                    ? "bg-gold-gradient text-white shadow-gold-glow"
-                    : "text-[#5E1929] hover:text-rose-700"
+                    ? "bg-[#242936] text-[#F59E0B]"
+                    : "text-slate-300 hover:text-white"
                 }`}
               >
-                <ShieldCheck className="w-3.5 h-3.5" />
                 Launchpad
               </Link>
               <Link
                 href="/founder"
                 className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition ${
                   pathname.startsWith("/founder")
-                    ? "bg-gold-gradient text-white shadow-gold-glow"
-                    : "text-[#5E1929] hover:text-rose-700"
+                    ? "bg-[#242936] text-[#F59E0B]"
+                    : "text-slate-300 hover:text-white"
                 }`}
               >
                 <TrendingUp className="w-3.5 h-3.5" />
-                Founder Suite
+                Founder
               </Link>
               <Link
                 href="/qr-codes"
                 className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition ${
                   pathname.startsWith("/qr-codes")
-                    ? "bg-gold-gradient text-white shadow-gold-glow"
-                    : "text-[#5E1929] hover:text-rose-700"
+                    ? "bg-[#242936] text-[#F59E0B]"
+                    : "text-slate-300 hover:text-white"
                 }`}
               >
                 <QrCode className="w-3.5 h-3.5" />
@@ -312,14 +318,13 @@ export default function Navbar() {
               <Link
                 href="/"
                 target="_blank"
-                className="px-3 py-1.5 rounded-full text-xs font-semibold text-rose-800 hover:bg-rose-100 flex items-center gap-1 transition"
+                className="px-3 py-1.5 rounded-full text-xs font-semibold text-slate-300 hover:text-white flex items-center gap-1"
               >
-                Public Site <ExternalLink className="w-3 h-3" />
+                Public Site <ExternalLink className="w-3 h-3 text-[#F59E0B]" />
               </Link>
             </nav>
           )}
 
-          {/* Persistent Push & Voice Alert Control + Install App */}
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
@@ -332,14 +337,13 @@ export default function Navbar() {
               }}
               className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border text-xs font-semibold transition ${
                 isAlertsActive
-                  ? "border-emerald-400 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
-                  : "border-rose-700 bg-gold-gradient text-white shadow-gold-glow hover:brightness-110"
+                  ? "border-[#10B981]/50 bg-[#10B981]/15 text-[#10B981]"
+                  : "border-[#F59E0B] bg-gold-gradient text-[#0B0D12] shadow-amber-glow"
               }`}
-              title="Stays ON across reloads until you turn it OFF"
             >
               {isAlertsActive ? (
                 <>
-                  <Bell className="w-3.5 h-3.5 text-emerald-700" />
+                  <Bell className="w-3.5 h-3.5" />
                   <span>Push &amp; Voice ON</span>
                 </>
               ) : (
@@ -354,10 +358,10 @@ export default function Navbar() {
               <button
                 type="button"
                 onClick={triggerInstall}
-                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-800 font-semibold text-xs transition"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#242936] bg-[#161922] hover:border-[#F59E0B] text-slate-200 font-semibold text-xs transition"
               >
-                <Download className="w-3.5 h-3.5" />
-                <span>Install App</span>
+                <Download className="w-3.5 h-3.5 text-[#F59E0B]" />
+                <span>Install PWA</span>
               </button>
             )}
           </div>

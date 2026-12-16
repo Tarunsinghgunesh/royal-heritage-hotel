@@ -86,6 +86,10 @@ interface TapServeContextValue {
   deleteMenuItem: (menuId: string) => void;
   toggleFormula105: () => void;
   boostGoogleReview: () => void;
+  guestCart: Record<string, number>;
+  addToGuestCart: (menuItemId: string, delta?: number) => void;
+  setGuestCartQty: (menuItemId: string, qty: number) => void;
+  clearGuestCart: () => void;
 }
 
 const TapServeContext = createContext<TapServeContextValue | null>(null);
@@ -239,6 +243,61 @@ export function TapServeProvider({ children }: { children: React.ReactNode }) {
   const [alertsArmed, setAlertsArmed] = useState<boolean>(false);
   const [pushPermission, setPushPermission] = useState<string>("default");
   const [lastSyncedAt, setLastSyncedAt] = useState<number>(() => Date.now());
+  const [guestCart, setGuestCart] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    try {
+      const savedCart = localStorage.getItem("tapserve_guest_cart");
+      if (savedCart) {
+        const parsed = JSON.parse(savedCart) as Record<string, number>;
+        if (parsed && typeof parsed === "object") {
+          setGuestCart(parsed);
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const persistGuestCart = useCallback((next: Record<string, number>) => {
+    try {
+      localStorage.setItem("tapserve_guest_cart", JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const addToGuestCart = useCallback(
+    (menuItemId: string, delta = 1) => {
+      setGuestCart((prev) => {
+        const nextQty = Math.max(0, (prev[menuItemId] || 0) + delta);
+        const next = { ...prev };
+        if (nextQty === 0) delete next[menuItemId];
+        else next[menuItemId] = nextQty;
+        persistGuestCart(next);
+        return next;
+      });
+    },
+    [persistGuestCart]
+  );
+
+  const setGuestCartQty = useCallback(
+    (menuItemId: string, qty: number) => {
+      setGuestCart((prev) => {
+        const next = { ...prev };
+        if (qty <= 0) delete next[menuItemId];
+        else next[menuItemId] = Math.round(qty);
+        persistGuestCart(next);
+        return next;
+      });
+    },
+    [persistGuestCart]
+  );
+
+  const clearGuestCart = useCallback(() => {
+    setGuestCart({});
+    persistGuestCart({});
+  }, [persistGuestCart]);
 
   // Restore persistent sound & push alert state from localStorage so it NEVER turns off on its own
   useEffect(() => {
@@ -1418,6 +1477,10 @@ export function TapServeProvider({ children }: { children: React.ReactNode }) {
         deleteMenuItem,
         toggleFormula105,
         boostGoogleReview,
+        guestCart,
+        addToGuestCart,
+        setGuestCartQty,
+        clearGuestCart,
       }}
     >
       {children}

@@ -9,18 +9,25 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        obsidian: "#FFF2F5", // Soft Rose Blush Pink canvas
-        midnight: "#FFE4EB", // Warm Petal Pink surface
-        ivory: "#FFFFFF",    // Pure Crisp White
-        wine: "#3B0714",     // Deep Crimson-Burgundy Ink
-        gold: {
-          DEFAULT: "#BE123C", // Royal Crimson Red
-          light: "#FB7185",   // Soft Rose Accent
-          dim: "#881337",     // Deep Velvet Red
+        obsidian: "#0B0D12",
+        charcoal: "#161922",
+        charcoalBorder: "#242936",
+        midnight: "#161922",
+        ivory: "#FAF6EE",
+        crimson: {
+          DEFAULT: "#9E1B32",
+          vibrant: "#E11D48",
+          dark: "#6F1122",
         },
-        champagne: "#9F1239", // Rich Crimson Rose
+        gold: {
+          DEFAULT: "#C6A65A",
+          light: "#EAD9A6",
+          dim: "#8F7434",
+          amber: "#F59E0B",
+        },
+        champagne: "#EAD9A6",
         cyan: {
-          live: "#E11D48",    // Vibrant Ruby Red indicator
+          live: "#38BDF8",
         },
       },
       fontFamily: {
@@ -29,13 +36,17 @@ const config: Config = {
       },
       backgroundImage: {
         "gold-gradient":
-          "linear-gradient(135deg, #FB7185 0%, #E11D48 45%, #BE123C 100%)",
+          "linear-gradient(135deg, #F59E0B 0%, #C6A65A 52%, #B45309 100%)",
+        "crimson-gradient":
+          "linear-gradient(135deg, #9E1B32 0%, #B91C1C 45%, #7F1D1D 100%)",
         "obsidian-radial":
-          "radial-gradient(ellipse at top, #FFFFFF 0%, #FFE4EC 55%, #FFF2F5 100%)",
+          "radial-gradient(ellipse at top, #161922 0%, #0B0D12 65%, #07080B 100%)",
       },
       boxShadow: {
-        "gold-glow": "0 12px 32px -8px rgba(190, 18, 60, 0.28)",
-        "cyan-glow": "0 8px 24px -6px rgba(225, 29, 72, 0.35)",
+        "gold-glow": "0 12px 32px -8px rgba(198, 166, 90, 0.34)",
+        "crimson-glow": "0 16px 40px -10px rgba(158, 27, 50, 0.38)",
+        "amber-glow": "0 10px 28px -6px rgba(245, 158, 11, 0.42)",
+        "cyan-glow": "0 8px 24px -6px rgba(56, 189, 248, 0.35)",
       },
     },
   },

@@ -74,6 +74,10 @@ function CustomerPanelInner() {
   const {
     state,
     soundEnabled,
+    guestCart,
+    addToGuestCart,
+    setGuestCartQty,
+    clearGuestCart,
     findGuestByContact,
     placeOrder,
     payOrder,
@@ -118,7 +122,7 @@ function CustomerPanelInner() {
   }, [qpTab]);
   const [catFilter, setCatFilter] = useState<string>("All");
   const [dietFilter, setDietFilter] = useState<"all" | "veg" | "non-veg">("all");
-  const [cart, setCart] = useState<Record<string, number>>({});
+  const cart = guestCart;
   const [specialNotes, setSpecialNotes] = useState("");
   const [couponInput, setCouponInput] = useState("BARSO5");
   const [appliedCouponCode, setAppliedCouponCode] = useState<string>("BARSO5");
@@ -264,26 +268,16 @@ function CustomerPanelInner() {
   };
 
   const handleQty = (id: string, delta: number) => {
-    setCart((prev) => {
-      const next = Math.max(0, (prev[id] || 0) + delta);
-      if (next === 0) {
-        const copy = { ...prev };
-        delete copy[id];
-        return copy;
-      }
-      return { ...prev, [id]: next };
-    });
+    addToGuestCart(id, delta);
   };
 
   const handleOrderAgain = (order: TapServeOrder) => {
-    const nextCart: Record<string, number> = { ...cart };
     for (const item of order.items) {
       const liveItem = state.menu.find((m) => m.id === item.menuItemId);
       if (liveItem && liveItem.available) {
-        nextCart[item.menuItemId] = (nextCart[item.menuItemId] || 0) + item.qty;
+        setGuestCartQty(item.menuItemId, (cart[item.menuItemId] || 0) + item.qty);
       }
     }
-    setCart(nextCart);
     showInvoiceToast(`Added items from ${order.id} to your tray!`);
   };
 
@@ -346,7 +340,7 @@ function CustomerPanelInner() {
       soundEnabled,
       "success"
     );
-    setCart({});
+    clearGuestCart();
     setSpecialNotes("");
     setActiveOrderId(res.orderId);
 
@@ -484,18 +478,18 @@ function CustomerPanelInner() {
       </AnimatePresence>
 
       {/* Top QR Context Banner */}
-      <div className="glass-panel rounded-3xl p-5 sm:p-6 shadow-gold-glow flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="wok-card rounded-3xl p-5 sm:p-6 shadow-gold-glow flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.2em] text-rose-700 font-bold">
+            <span className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.2em] text-[#9E1B32] font-bold">
               <QrCode className="w-3.5 h-3.5" />
               {state.hotelSettings.hotelName} • Direct Smart Service
             </span>
           </div>
-          <h1 className="font-serif text-2xl sm:text-4xl font-bold text-[#3B0714]">
+          <h1 className="font-serif text-2xl sm:text-4xl font-bold text-[[#111827]]">
             {sourceBannerText}
           </h1>
-          <p className="text-xs text-[#6B2135]">
+          <p className="text-xs text-[[#475569]]">
             Zero commission • Live Kitchen Status • Automated PDF Tax Invoice via Email &amp; WhatsApp
           </p>
         </div>
@@ -509,7 +503,7 @@ function CustomerPanelInner() {
               setSourceType(t as "table" | "room");
               setSourceCode(c);
             }}
-            className="rounded-xl bg-white border border-rose-300 px-3 py-2 text-xs text-[#3B0714] font-semibold"
+            className="rounded-xl bg-white border border-[#C6A65A] px-3 py-2 text-xs text-[[#111827]] font-semibold"
           >
             <optgroup label="Dining Tables (T1–T15)">
               {TABLE_CODES.map((tc) => (
@@ -530,9 +524,9 @@ function CustomerPanelInner() {
           <button
             type="button"
             onClick={() => setProfileModalOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-800 text-xs font-semibold transition"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#FAF6EE] hover:bg-rose-100 border border-[#C6A65A] text-[#9E1B32] text-xs font-semibold transition"
           >
-            <UserCheck className="w-4 h-4 text-rose-700" />
+            <UserCheck className="w-4 h-4 text-[#9E1B32]" />
             {recognizedGuest
               ? `${recognizedGuest.name} (${recognizedGuest.tier === "Platinum" ? "Royal" : recognizedGuest.tier})`
               : guestName
@@ -552,16 +546,16 @@ function CustomerPanelInner() {
         >
           <div className="grid lg:grid-cols-12 gap-5 items-center">
             <div className="lg:col-span-5 space-y-1.5">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-700 text-white text-[10px] font-bold uppercase tracking-wider">
-                <Award className="w-3.5 h-3.5 text-rose-200" />
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#9E1B32] text-white text-[10px] font-bold uppercase tracking-wider">
+                <Award className="w-3.5 h-3.5 text-[#C6A65A]/50" />
                 {recognizedGuest.tier === "Platinum" ? "Royal" : recognizedGuest.tier} Tier Digital Loyalty Card
               </div>
-              <h2 className="font-serif text-2xl font-bold text-[#3B0714]">
+              <h2 className="font-serif text-2xl font-bold text-[[#111827]]">
                 Welcome back, {recognizedGuest.name}!
               </h2>
-              <p className="text-xs text-[#6B2135]">
+              <p className="text-xs text-[[#475569]]">
                 {recognizedGuest.visitCount} Visits •{" "}
-                <strong className="text-rose-700">
+                <strong className="text-[#9E1B32]">
                   {recognizedGuest.points} Points
                 </strong>{" "}
                 • Lifetime Spend {formatINR(recognizedGuest.totalSpent)}
@@ -569,7 +563,7 @@ function CustomerPanelInner() {
             </div>
 
             <div className="lg:col-span-7 space-y-2.5">
-              <div className="text-xs font-bold text-[#3B0714] flex items-center gap-1.5">
+              <div className="text-xs font-bold text-[[#111827]] flex items-center gap-1.5">
                 <Heart className="w-3.5 h-3.5 text-rose-600 fill-rose-600" />
                 Favorite Dishes (1-Tap Add):
               </div>
@@ -579,7 +573,7 @@ function CustomerPanelInner() {
                     key={fav}
                     type="button"
                     onClick={() => handleReorderFavorite(fav)}
-                    className="px-3 py-1.5 rounded-full bg-rose-50 border border-rose-200 text-rose-800 hover:bg-rose-700 hover:text-white text-xs font-semibold transition"
+                    className="px-3 py-1.5 rounded-full bg-[#FAF6EE] border border-[#C6A65A]/50 text-[#9E1B32] hover:bg-[#9E1B32] hover:text-white text-xs font-semibold transition"
                   >
                     + {fav}
                   </button>
@@ -591,7 +585,7 @@ function CustomerPanelInner() {
           {guestOrderHistory.length > 0 && (
             <div className="pt-3 border-t border-rose-100 flex flex-wrap items-center justify-between gap-3">
               <div className="text-xs text-[#5E1929] flex items-center gap-2">
-                <History className="w-4 h-4 text-rose-700 shrink-0" />
+                <History className="w-4 h-4 text-[#9E1B32] shrink-0" />
                 <span>
                   Last Order <strong>{guestOrderHistory[0].id}</strong>:{" "}
                   {guestOrderHistory[0].items.map((i) => `${i.qty}× ${i.name}`).join(", ")}
@@ -600,7 +594,7 @@ function CustomerPanelInner() {
               <button
                 type="button"
                 onClick={() => handleOrderAgain(guestOrderHistory[0])}
-                className="px-4 py-1.5 rounded-xl bg-gold-gradient text-white text-xs font-bold hover:brightness-110 transition shadow-sm"
+                className="px-4 py-1.5 rounded-xl bg-[#9E1B32] text-white text-xs font-bold hover:brightness-110 transition shadow-sm"
               >
                 Order Again (1-Tap)
               </button>
@@ -608,23 +602,23 @@ function CustomerPanelInner() {
           )}
         </motion.div>
       ) : (
-        <div className="bg-white/90 border border-rose-200 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs shadow-sm">
-          <span className="text-[#3B0714] font-medium flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-rose-700" />
+        <div className="bg-white/90 border border-[#C6A65A]/50 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs shadow-sm">
+          <span className="text-[[#111827]] font-medium flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-[#9E1B32]" />
             Returning guest? Enter your mobile/email or test 1-click loyalty recognition:
           </span>
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
               onClick={() => loadDemoGuest("9811472019")}
-              className="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-700 hover:text-white border border-rose-300 text-rose-800 font-semibold transition"
+              className="px-3 py-1.5 rounded-lg bg-[#FAF6EE] hover:bg-[#9E1B32] hover:text-white border border-[#C6A65A] text-[#9E1B32] font-semibold transition"
             >
               Demo: Aarav Sharma (Gold)
             </button>
             <button
               type="button"
               onClick={() => loadDemoGuest("9920188342")}
-              className="px-3 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-700 hover:text-white border border-rose-300 text-rose-900 font-semibold transition"
+              className="px-3 py-1.5 rounded-lg bg-rose-100 hover:bg-[#9E1B32] hover:text-white border border-[#C6A65A] text-rose-900 font-semibold transition"
             >
               Demo: Priya Verma (Royal)
             </button>
@@ -635,13 +629,13 @@ function CustomerPanelInner() {
 
       {/* Live Order Status Tracker + PDF Download + WhatsApp Share */}
       {trackedOrder && (
-        <div className="glass-panel rounded-3xl p-5 sm:p-6 border-rose-300 space-y-4">
+        <div className="wok-card rounded-3xl p-5 sm:p-6 border-[#C6A65A] space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div className="text-xs uppercase tracking-wider text-rose-700 font-bold">
+              <div className="text-xs uppercase tracking-wider text-[#9E1B32] font-bold">
                 Live Order Status Tracker • {trackedOrder.id} ({trackedOrder.sourceLabel})
               </div>
-              <div className="font-serif text-xl font-bold text-[#3B0714] mt-0.5">
+              <div className="font-serif text-xl font-bold text-[[#111827]] mt-0.5">
                 {trackedOrder.items.map((i) => `${i.qty}× ${i.name}`).join(", ")}
               </div>
               {trackedOrder.paymentStatus === "paid" && (
@@ -665,7 +659,7 @@ function CustomerPanelInner() {
                 <button
                   type="button"
                   onClick={() => setUpiModalOrder(trackedOrder)}
-                  className="px-3.5 py-1.5 rounded-xl bg-gold-gradient text-white font-semibold text-xs shadow-gold-glow"
+                  className="px-3.5 py-1.5 rounded-xl bg-[#9E1B32] text-white font-semibold text-xs shadow-gold-glow"
                 >
                   Pay UPI ({formatINR(trackedOrder.totalAmount)})
                 </button>
@@ -681,7 +675,7 @@ function CustomerPanelInner() {
                     state.hotelSettings.email
                   )
                 }
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-rose-300 bg-rose-50 text-xs text-rose-800 font-semibold hover:bg-rose-100"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#C6A65A] bg-[#FAF6EE] text-xs text-[#9E1B32] font-semibold hover:bg-rose-100"
               >
                 <Download className="w-3.5 h-3.5" /> Download PDF
               </button>
@@ -714,13 +708,13 @@ function CustomerPanelInner() {
                       done
                         ? isCurrent
                           ? "bg-rose-600 shadow-cyan-glow animate-pulse"
-                          : "bg-rose-700"
+                          : "bg-[#9E1B32]"
                         : "bg-rose-100"
                     }`}
                   />
                   <div
                     className={`text-[10px] sm:text-xs font-semibold ${
-                      done ? "text-rose-800" : "text-rose-300"
+                      done ? "text-[#9E1B32]" : "text-[#C6A65A]"
                     }`}
                   >
                     {st.label}
@@ -739,8 +733,8 @@ function CustomerPanelInner() {
           onClick={() => setActiveTab("dining")}
           className={`px-5 py-2.5 rounded-full text-xs font-semibold flex items-center gap-2 transition ${
             activeTab === "dining"
-              ? "bg-gold-gradient text-white shadow-gold-glow"
-              : "bg-white border border-rose-200 text-[#3B0714]"
+              ? "bg-[#9E1B32] text-white shadow-gold-glow"
+              : "bg-white border border-[#C6A65A]/50 text-[[#111827]]"
           }`}
         >
           <UtensilsCrossed className="w-4 h-4" />
@@ -751,8 +745,8 @@ function CustomerPanelInner() {
           onClick={() => setActiveTab("booking")}
           className={`px-5 py-2.5 rounded-full text-xs font-semibold flex items-center gap-2 transition ${
             activeTab === "booking"
-              ? "bg-gold-gradient text-white shadow-gold-glow"
-              : "bg-white border border-rose-200 text-[#3B0714]"
+              ? "bg-[#9E1B32] text-white shadow-gold-glow"
+              : "bg-white border border-[#C6A65A]/50 text-[[#111827]]"
           }`}
         >
           <BedDouble className="w-4 h-4" />
@@ -773,8 +767,8 @@ function CustomerPanelInner() {
                     onClick={() => setCatFilter(cat)}
                     className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap ${
                       catFilter === cat
-                        ? "bg-rose-700 text-white font-semibold shadow-sm"
-                        : "bg-white border border-rose-200 text-[#3B0714] hover:border-rose-400"
+                        ? "bg-[#9E1B32] text-white font-semibold shadow-sm"
+                        : "bg-white border border-[#C6A65A]/50 text-[[#111827]] hover:border-rose-400"
                     }`}
                   >
                     {cat}
@@ -782,7 +776,7 @@ function CustomerPanelInner() {
                 ))}
               </div>
 
-              <div className="inline-flex p-1 rounded-xl bg-white border border-rose-200">
+              <div className="inline-flex p-1 rounded-xl bg-white border border-[#C6A65A]/50">
                 {(["all", "veg", "non-veg"] as const).map((d) => (
                   <button
                     key={d}
@@ -790,7 +784,7 @@ function CustomerPanelInner() {
                     onClick={() => setDietFilter(d)}
                     className={`px-3 py-1 rounded-lg text-xs font-medium ${
                       dietFilter === d
-                        ? "bg-rose-700 text-white font-semibold"
+                        ? "bg-[#9E1B32] text-white font-semibold"
                         : "text-[#5E1929]"
                     }`}
                   >
@@ -828,7 +822,7 @@ function CustomerPanelInner() {
                         />
                         <span
                           className={`absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/95 ${
-                            item.isVeg ? "text-emerald-700" : "text-rose-700"
+                            item.isVeg ? "text-emerald-700" : "text-[#9E1B32]"
                           }`}
                         >
                           {item.isVeg ? "● PURE VEG" : "▲ NON-VEG"}
@@ -838,23 +832,23 @@ function CustomerPanelInner() {
                             {itemOffer}% OFF
                           </span>
                         ) : item.aiTag ? (
-                          <span className="absolute top-3 right-3 px-2.5 py-0.5 rounded-full bg-rose-800/95 text-white text-[10px] font-semibold">
+                          <span className="absolute top-3 right-3 px-2.5 py-0.5 rounded-full bg-[#9E1B32]/95 text-white text-[10px] font-semibold">
                             ✦ {item.aiTag}
                           </span>
                         ) : null}
                       </div>
 
                       <div className="p-4 space-y-1.5">
-                        <div className="flex items-center justify-between text-[10px] uppercase tracking-wider text-rose-700 font-bold">
+                        <div className="flex items-center justify-between text-[10px] uppercase tracking-wider text-[#9E1B32] font-bold">
                           <span>{item.category}</span>
-                          <span className="inline-flex items-center gap-1 text-[#6B2135]">
+                          <span className="inline-flex items-center gap-1 text-[[#475569]]">
                             <Clock className="w-3 h-3" /> {item.prepTimeMins}m
                           </span>
                         </div>
-                        <h3 className="font-serif text-lg font-bold text-[#3B0714]">
+                        <h3 className="font-serif text-lg font-bold text-[[#111827]]">
                           {item.name}
                         </h3>
-                        <p className="text-xs text-[#6B2135] line-clamp-2">
+                        <p className="text-xs text-[[#475569]] line-clamp-2">
                           {item.description}
                         </p>
                       </div>
@@ -863,7 +857,7 @@ function CustomerPanelInner() {
                     <div className="p-4 pt-0 flex items-center justify-between">
                       <div>
                         <div className="flex items-baseline gap-2">
-                          <span className="font-serif text-lg font-bold text-[#3B0714]">
+                          <span className="font-serif text-lg font-bold text-[[#111827]]">
                             {formatINR(displayPrice)}
                           </span>
                           {(itemOffer > 0 || state.formula105Enabled) && (
@@ -896,7 +890,7 @@ function CustomerPanelInner() {
                           + Add
                         </button>
                       ) : (
-                        <div className="inline-flex items-center gap-2 bg-rose-700 text-white rounded-xl px-2.5 py-1.5">
+                        <div className="inline-flex items-center gap-2 bg-[#9E1B32] text-white rounded-xl px-2.5 py-1.5">
                           <button
                             type="button"
                             onClick={() => handleQty(item.id, -1)}
@@ -924,19 +918,19 @@ function CustomerPanelInner() {
           </div>
 
           {/* Smart Billing & Checkout (4 cols) */}
-          <div className="lg:col-span-4 glass-panel rounded-3xl p-5 sticky top-24 space-y-4">
-            <div className="flex items-center justify-between border-b border-rose-200 pb-3">
-              <h2 className="font-serif text-xl font-bold text-[#3B0714] flex items-center gap-2">
-                <ShoppingBag className="w-5 h-5 text-rose-700" />
+          <div className="lg:col-span-4 wok-card rounded-3xl p-5 sticky top-24 space-y-4">
+            <div className="flex items-center justify-between border-b border-[#C6A65A]/50 pb-3">
+              <h2 className="font-serif text-xl font-bold text-[[#111827]] flex items-center gap-2">
+                <ShoppingBag className="w-5 h-5 text-[#9E1B32]" />
                 Smart Checkout
               </h2>
-              <span className="text-xs text-rose-700 font-bold">
+              <span className="text-xs text-[#9E1B32] font-bold">
                 {sourceCode}
               </span>
             </div>
 
             {cartItems.length === 0 ? (
-              <p className="text-xs text-[#6B2135] py-6 text-center border border-dashed border-rose-300 bg-rose-50/50 rounded-2xl">
+              <p className="text-xs text-[[#475569]] py-6 text-center border border-dashed border-[#C6A65A] bg-[#FAF6EE]/50 rounded-2xl">
                 Add royal dishes to unlock instant coupons, UPI QR checkout &amp; automated PDF invoice email.
               </p>
             ) : (
@@ -945,12 +939,12 @@ function CustomerPanelInner() {
                   {cartItems.map((ci) => (
                     <div
                       key={ci.menuItemId}
-                      className="flex items-center justify-between text-xs bg-rose-50 border border-rose-100 rounded-xl px-3 py-2"
+                      className="flex items-center justify-between text-xs bg-[#FAF6EE] border border-rose-100 rounded-xl px-3 py-2"
                     >
-                      <span className="text-[#3B0714] font-medium">
+                      <span className="text-[[#111827]] font-medium">
                         {ci.qty}× {ci.name}
                       </span>
-                      <span className="text-rose-700 font-bold">
+                      <span className="text-[#9E1B32] font-bold">
                         {formatINR(ci.unitPrice * ci.qty)}
                       </span>
                     </div>
@@ -962,25 +956,25 @@ function CustomerPanelInner() {
                   value={specialNotes}
                   onChange={(e) => setSpecialNotes(e.target.value)}
                   placeholder="Special cooking notes (Jain, mild spice...)"
-                  className="w-full rounded-xl bg-white border border-rose-200 px-3 py-2 text-xs text-[#3B0714]"
+                  className="w-full rounded-xl bg-white border border-[#C6A65A]/50 px-3 py-2 text-xs text-[[#111827]]"
                 />
 
                 <div className="space-y-1.5">
                   <div className="flex gap-2">
                     <div className="relative flex-1">
-                      <Tag className="w-3.5 h-3.5 text-rose-700 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <Tag className="w-3.5 h-3.5 text-[#9E1B32] absolute left-3 top-1/2 -translate-y-1/2" />
                       <input
                         type="text"
                         value={couponInput}
                         onChange={(e) => setCouponInput(e.target.value)}
                         placeholder="Coupon (BARSO5 / WELCOME10)"
-                        className="w-full rounded-xl bg-white border border-rose-200 pl-8 pr-3 py-2 text-xs text-[#3B0714] uppercase"
+                        className="w-full rounded-xl bg-white border border-[#C6A65A]/50 pl-8 pr-3 py-2 text-xs text-[[#111827]] uppercase"
                       />
                     </div>
                     <button
                       type="button"
                       onClick={handleApplyCoupon}
-                      className="px-3.5 py-2 rounded-xl bg-rose-100 border border-rose-300 text-rose-800 text-xs font-semibold hover:bg-rose-700 hover:text-white transition"
+                      className="px-3.5 py-2 rounded-xl bg-rose-100 border border-[#C6A65A] text-[#9E1B32] text-xs font-semibold hover:bg-[#9E1B32] hover:text-white transition"
                     >
                       Apply
                     </button>
@@ -992,7 +986,7 @@ function CustomerPanelInner() {
                   )}
                 </div>
 
-                <div className="rounded-2xl bg-rose-50/85 border border-rose-200 p-3.5 space-y-1.5 text-xs">
+                <div className="rounded-2xl bg-[#FAF6EE]/85 border border-[#C6A65A]/50 p-3.5 space-y-1.5 text-xs">
                   <div className="flex justify-between text-[#5E1929]">
                     <span>Subtotal</span>
                     <span>{formatINR(subtotal)}</span>
@@ -1003,11 +997,11 @@ function CustomerPanelInner() {
                       <span>-{formatINR(discountAmount)}</span>
                     </div>
                   )}
-                  <div className="flex justify-between text-[#6B2135]">
+                  <div className="flex justify-between text-[[#475569]]">
                     <span>GST (5%)</span>
                     <span>{formatINR(gstAmount)}</span>
                   </div>
-                  <div className="flex justify-between text-base font-bold text-rose-800 pt-2 border-t border-rose-200">
+                  <div className="flex justify-between text-base font-bold text-[#9E1B32] pt-2 border-t border-[#C6A65A]/50">
                     <span>Total Payable</span>
                     <span>{formatINR(grandTotal)}</span>
                   </div>
@@ -1027,8 +1021,8 @@ function CustomerPanelInner() {
                       onClick={() => setPaymentChannel(ch.id)}
                       className={`py-2 rounded-xl border font-semibold transition ${
                         paymentChannel === ch.id
-                          ? "bg-rose-700 border-rose-700 text-white"
-                          : "bg-white border-rose-200 text-[#5E1929]"
+                          ? "bg-[#9E1B32] border-[#9E1B32] text-white"
+                          : "bg-white border-[#C6A65A]/50 text-[#5E1929]"
                       }`}
                     >
                       {ch.label}
@@ -1040,14 +1034,14 @@ function CustomerPanelInner() {
                   <button
                     type="button"
                     onClick={() => handlePlaceOrder(false)}
-                    className="py-3 rounded-xl border border-rose-300 bg-rose-50 text-rose-800 font-semibold text-xs hover:bg-rose-100 transition"
+                    className="py-3 rounded-xl border border-[#C6A65A] bg-[#FAF6EE] text-[#9E1B32] font-semibold text-xs hover:bg-rose-100 transition"
                   >
                     Place Order
                   </button>
                   <button
                     type="button"
                     onClick={() => handlePlaceOrder(true)}
-                    className="py-3 rounded-xl bg-gold-gradient text-white font-semibold text-xs shadow-gold-glow hover:brightness-110 transition flex items-center justify-center gap-1.5"
+                    className="py-3 rounded-xl bg-[#9E1B32] text-white font-semibold text-xs shadow-gold-glow hover:brightness-110 transition flex items-center justify-center gap-1.5"
                   >
                     <CreditCard className="w-3.5 h-3.5" />
                     Pay via UPI QR
@@ -1059,18 +1053,18 @@ function CustomerPanelInner() {
         </div>
       ) : (
         /* Room Booking & Wedding / Banquet Inquiry Calculator */
-        <div className="max-w-3xl mx-auto glass-panel rounded-3xl p-6 sm:p-8 shadow-gold-glow space-y-5">
+        <div className="max-w-3xl mx-auto wok-card rounded-3xl p-6 sm:p-8 shadow-gold-glow space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div className="text-xs uppercase tracking-widest text-rose-700 font-bold">
+              <div className="text-xs uppercase tracking-widest text-[#9E1B32] font-bold">
                 Zero-Commission Direct Booking
               </div>
-              <h2 className="font-serif text-3xl font-bold text-[#3B0714] mt-1">
+              <h2 className="font-serif text-3xl font-bold text-[[#111827]] mt-1">
                 Suites &amp; Wedding Lawn Capacity Estimator
               </h2>
             </div>
 
-            <div className="inline-flex p-1 rounded-xl bg-rose-50 border border-rose-200">
+            <div className="inline-flex p-1 rounded-xl bg-[#FAF6EE] border border-[#C6A65A]/50">
               <button
                 type="button"
                 onClick={() => {
@@ -1079,7 +1073,7 @@ function CustomerPanelInner() {
                 }}
                 className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold ${
                   bookingMode === "room"
-                    ? "bg-rose-700 text-white"
+                    ? "bg-[#9E1B32] text-white"
                     : "text-[#5E1929]"
                 }`}
               >
@@ -1093,7 +1087,7 @@ function CustomerPanelInner() {
                 }}
                 className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold ${
                   bookingMode === "banquet"
-                    ? "bg-rose-700 text-white"
+                    ? "bg-[#9E1B32] text-white"
                     : "text-[#5E1929]"
                 }`}
               >
@@ -1119,7 +1113,7 @@ function CustomerPanelInner() {
                 value={guestName}
                 onChange={(e) => setGuestName(e.target.value)}
                 placeholder="Full Name"
-                className="rounded-xl bg-white border border-rose-200 px-3.5 py-2.5 text-sm text-[#3B0714]"
+                className="rounded-xl bg-white border border-[#C6A65A]/50 px-3.5 py-2.5 text-sm text-[[#111827]]"
               />
               <input
                 type="text"
@@ -1127,14 +1121,14 @@ function CustomerPanelInner() {
                 value={guestMobile}
                 onChange={(e) => setGuestMobile(e.target.value)}
                 placeholder="Mobile Number"
-                className="rounded-xl bg-white border border-rose-200 px-3.5 py-2.5 text-sm text-[#3B0714]"
+                className="rounded-xl bg-white border border-[#C6A65A]/50 px-3.5 py-2.5 text-sm text-[[#111827]]"
               />
               <input
                 type="email"
                 value={guestEmail}
                 onChange={(e) => setGuestEmail(e.target.value)}
                 placeholder="Email for PDF Quote"
-                className="rounded-xl bg-white border border-rose-200 px-3.5 py-2.5 text-sm text-[#3B0714]"
+                className="rounded-xl bg-white border border-[#C6A65A]/50 px-3.5 py-2.5 text-sm text-[[#111827]]"
               />
             </div>
 
@@ -1147,7 +1141,7 @@ function CustomerPanelInner() {
                       e.target.value as DirectRoomBooking["roomType"]
                     )
                   }
-                  className="rounded-xl bg-white border border-rose-200 px-3.5 py-2.5 text-xs text-[#3B0714]"
+                  className="rounded-xl bg-white border border-[#C6A65A]/50 px-3.5 py-2.5 text-xs text-[[#111827]]"
                 >
                   <option value="Jharokha@Rani Mahal">
                     Jharokha@Rani Mahal (₹22,500/nt)
@@ -1166,11 +1160,11 @@ function CustomerPanelInner() {
                   value={bookGuests}
                   onChange={(e) => setBookGuests(Number(e.target.value))}
                   placeholder="Guests"
-                  className="rounded-xl bg-white border border-rose-200 px-3.5 py-2.5 text-xs text-[#3B0714]"
+                  className="rounded-xl bg-white border border-[#C6A65A]/50 px-3.5 py-2.5 text-xs text-[[#111827]]"
                 />
               </div>
             ) : (
-              <div className="rounded-2xl bg-rose-50/75 border border-rose-200 p-4 space-y-3">
+              <div className="rounded-2xl bg-[#FAF6EE]/75 border border-[#C6A65A]/50 p-4 space-y-3">
                 <div className="grid sm:grid-cols-2 gap-2.5">
                   {(["650 Seating", "1000 Floating Lawn"] as const).map((cap) => (
                     <button
@@ -1182,8 +1176,8 @@ function CustomerPanelInner() {
                       }}
                       className={`p-3 rounded-xl border text-xs font-semibold text-left transition ${
                         lawnSeatingMode === cap
-                          ? "bg-rose-700 border-rose-700 text-white"
-                          : "bg-white border-rose-200 text-[#3B0714]"
+                          ? "bg-[#9E1B32] border-[#9E1B32] text-white"
+                          : "bg-white border-[#C6A65A]/50 text-[[#111827]]"
                       }`}
                     >
                       {cap} Capacity Format
@@ -1202,24 +1196,24 @@ function CustomerPanelInner() {
                       step={25}
                       value={Math.min(bookGuests, maxLawnCap)}
                       onChange={(e) => setBookGuests(Number(e.target.value))}
-                      className="w-full accent-rose-700"
+                      className="w-full accent-[#9E1B32]"
                     />
                   </div>
                   <select
                     value={banquetPlateTier}
                     onChange={(e) => setBanquetPlateTier(Number(e.target.value))}
-                    className="rounded-xl bg-white border border-rose-200 px-3 py-2 text-xs text-[#3B0714]"
+                    className="rounded-xl bg-white border border-[#C6A65A]/50 px-3 py-2 text-xs text-[[#111827]]"
                   >
                     <option value={1850}>Silver Heritage (₹1,850/plate)</option>
                     <option value={2450}>Gold Maharaja (₹2,450/plate)</option>
                     <option value={3400}>Royal Platinum (₹3,400/plate)</option>
                   </select>
                 </div>
-                <div className="flex justify-between items-center pt-2 border-t border-rose-200 text-xs">
+                <div className="flex justify-between items-center pt-2 border-t border-[#C6A65A]/50 text-xs">
                   <span className="text-[#5E1929]">
                     Lawn Base (₹2,50,000) + Catering
                   </span>
-                  <strong className="font-serif text-xl text-rose-800">
+                  <strong className="font-serif text-xl text-[#9E1B32]">
                     {formatINR(banquetEstimatedQuote)}
                   </strong>
                 </div>
@@ -1228,25 +1222,25 @@ function CustomerPanelInner() {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs text-[#6B2135] mb-1">
+                <label className="block text-xs text-[[#475569]] mb-1">
                   Check-In / Event Date
                 </label>
                 <input
                   type="date"
                   value={bookCheckIn}
                   onChange={(e) => setBookCheckIn(e.target.value)}
-                  className="w-full rounded-xl bg-white border border-rose-200 px-3 py-2 text-xs text-[#3B0714]"
+                  className="w-full rounded-xl bg-white border border-[#C6A65A]/50 px-3 py-2 text-xs text-[[#111827]]"
                 />
               </div>
               <div>
-                <label className="block text-xs text-[#6B2135] mb-1">
+                <label className="block text-xs text-[[#475569]] mb-1">
                   Check-Out Date
                 </label>
                 <input
                   type="date"
                   value={bookCheckOut}
                   onChange={(e) => setBookCheckOut(e.target.value)}
-                  className="w-full rounded-xl bg-white border border-rose-200 px-3 py-2 text-xs text-[#3B0714]"
+                  className="w-full rounded-xl bg-white border border-[#C6A65A]/50 px-3 py-2 text-xs text-[[#111827]]"
                 />
               </div>
             </div>
@@ -1256,12 +1250,12 @@ function CustomerPanelInner() {
               value={bookNotes}
               onChange={(e) => setBookNotes(e.target.value)}
               placeholder="Special requests (early check-in, floral mandap, airport pickup)..."
-              className="w-full rounded-xl bg-white border border-rose-200 px-3.5 py-2.5 text-xs text-[#3B0714]"
+              className="w-full rounded-xl bg-white border border-[#C6A65A]/50 px-3.5 py-2.5 text-xs text-[[#111827]]"
             />
 
             <button
               type="submit"
-              className="w-full py-3.5 rounded-xl bg-gold-gradient text-white font-semibold text-xs shadow-gold-glow hover:brightness-110"
+              className="w-full py-3.5 rounded-xl bg-[#9E1B32] text-white font-semibold text-xs shadow-gold-glow hover:brightness-110"
             >
               Submit Direct Inquiry to Manager Panel
             </button>
@@ -1282,16 +1276,16 @@ function CustomerPanelInner() {
               initial={{ scale: 0.94, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="glass-panel w-full max-w-md rounded-3xl p-6 shadow-gold-glow space-y-4"
+              className="wok-card w-full max-w-md rounded-3xl p-6 shadow-gold-glow space-y-4"
             >
-              <div className="flex items-center justify-between border-b border-rose-200 pb-3">
-                <h3 className="font-serif text-2xl font-bold text-[#3B0714]">
+              <div className="flex items-center justify-between border-b border-[#C6A65A]/50 pb-3">
+                <h3 className="font-serif text-2xl font-bold text-[[#111827]]">
                   Guest Details &amp; PDF Invoice Email
                 </h3>
                 <button
                   type="button"
                   onClick={() => setProfileModalOpen(false)}
-                  className="p-2 rounded-full border border-rose-200 text-rose-700 hover:bg-rose-50"
+                  className="p-2 rounded-full border border-[#C6A65A]/50 text-[#9E1B32] hover:bg-[#FAF6EE]"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1301,14 +1295,14 @@ function CustomerPanelInner() {
                 <button
                   type="button"
                   onClick={() => loadDemoGuest("9811472019")}
-                  className="text-[11px] px-2.5 py-1 rounded-lg bg-rose-50 text-rose-800 border border-rose-300 font-semibold"
+                  className="text-[11px] px-2.5 py-1 rounded-lg bg-[#FAF6EE] text-[#9E1B32] border border-[#C6A65A] font-semibold"
                 >
                   Aarav (9811472019)
                 </button>
                 <button
                   type="button"
                   onClick={() => loadDemoGuest("9920188342")}
-                  className="text-[11px] px-2.5 py-1 rounded-lg bg-rose-100 text-rose-900 border border-rose-300 font-semibold"
+                  className="text-[11px] px-2.5 py-1 rounded-lg bg-rose-100 text-rose-900 border border-[#C6A65A] font-semibold"
                 >
                   Priya (9920188342)
                 </button>
@@ -1320,28 +1314,28 @@ function CustomerPanelInner() {
                   value={guestMobile}
                   onChange={(e) => setGuestMobile(e.target.value)}
                   placeholder="Mobile Number (e.g. 9811472019)"
-                  className="w-full rounded-xl bg-white border border-rose-200 px-3.5 py-2.5 text-sm text-[#3B0714]"
+                  className="w-full rounded-xl bg-white border border-[#C6A65A]/50 px-3.5 py-2.5 text-sm text-[[#111827]]"
                 />
                 <input
                   type="email"
                   value={guestEmail}
                   onChange={(e) => setGuestEmail(e.target.value)}
                   placeholder="Email for Automated PDF Invoice"
-                  className="w-full rounded-xl bg-white border border-rose-200 px-3.5 py-2.5 text-sm text-[#3B0714]"
+                  className="w-full rounded-xl bg-white border border-[#C6A65A]/50 px-3.5 py-2.5 text-sm text-[[#111827]]"
                 />
                 <input
                   type="text"
                   value={guestName}
                   onChange={(e) => setGuestName(e.target.value)}
                   placeholder="Full Name"
-                  className="w-full rounded-xl bg-white border border-rose-200 px-3.5 py-2.5 text-sm text-[#3B0714]"
+                  className="w-full rounded-xl bg-white border border-[#C6A65A]/50 px-3.5 py-2.5 text-sm text-[[#111827]]"
                 />
               </div>
 
               <button
                 type="button"
                 onClick={() => setProfileModalOpen(false)}
-                className="w-full py-3 rounded-xl bg-gold-gradient text-white font-semibold text-xs shadow-gold-glow"
+                className="w-full py-3 rounded-xl bg-[#9E1B32] text-white font-semibold text-xs shadow-gold-glow"
               >
                 Save &amp; Continue
               </button>
@@ -1366,22 +1360,22 @@ function CustomerPanelInner() {
               className="luxury-white-card w-full max-w-md rounded-3xl p-6 space-y-4 text-center"
             >
               <div className="flex justify-between items-center">
-                <span className="text-xs font-bold uppercase tracking-wider text-rose-700">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#9E1B32]">
                   Dynamic UPI QR Checkout
                 </span>
                 <button
                   type="button"
                   onClick={() => setUpiModalOrder(null)}
-                  className="p-1.5 rounded-full bg-rose-50 text-rose-700"
+                  className="p-1.5 rounded-full bg-[#FAF6EE] text-[#9E1B32]"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="font-serif text-2xl font-bold text-[#3B0714]">
+              <div className="font-serif text-2xl font-bold text-[[#111827]]">
                 Pay {formatINR(upiModalOrder.totalAmount)}
               </div>
-              <p className="text-xs text-[#6B2135]">
+              <p className="text-xs text-[[#475569]]">
                 Scan with GPay, PhonePe, or Paytm for{" "}
                 <strong>{upiModalOrder.sourceLabel}</strong> ({upiModalOrder.id})
               </p>
@@ -1395,7 +1389,7 @@ function CustomerPanelInner() {
                   )}&am=${upiModalOrder.totalAmount}&cu=INR&tn=${upiModalOrder.id}`}
                   size={170}
                   bgColor="#FFFFFF"
-                  fgColor="#3B0714"
+                  fgColor="[#111827]"
                   level="M"
                 />
               </div>
@@ -1428,17 +1422,17 @@ function CustomerPanelInner() {
               initial={{ scale: 0.94, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="glass-panel w-full max-w-md rounded-3xl p-6 shadow-gold-glow text-center space-y-4"
+              className="wok-card w-full max-w-md rounded-3xl p-6 shadow-gold-glow text-center space-y-4"
             >
               <div className="flex justify-center gap-1">
                 {[1, 2, 3, 4, 5].map((s) => (
                   <Star key={s} className="w-6 h-6 fill-rose-600 text-rose-600" />
                 ))}
               </div>
-              <h3 className="font-serif text-2xl font-bold text-[#3B0714]">
+              <h3 className="font-serif text-2xl font-bold text-[[#111827]]">
                 Thank You, {guestName || trackedOrder?.guestName || "Guest"}!
               </h3>
-              <p className="text-xs text-[#6B2135]">
+              <p className="text-xs text-[[#475569]]">
                 Your payment receipt &amp; PDF Tax Invoice for{" "}
                 <strong>{state.hotelSettings.hotelName}</strong> are ready! Join{" "}
                 <strong>
@@ -1458,7 +1452,7 @@ function CustomerPanelInner() {
                     boostGoogleReview();
                     setReviewSubmitted(true);
                   }}
-                  className="w-full py-3 rounded-xl bg-gold-gradient text-white font-semibold text-xs shadow-gold-glow"
+                  className="w-full py-3 rounded-xl bg-[#9E1B32] text-white font-semibold text-xs shadow-gold-glow"
                 >
                   Post 5-Star Google Review &amp; Claim Points
                 </button>
@@ -1469,7 +1463,7 @@ function CustomerPanelInner() {
                   setReviewBoosterOpen(false);
                   setReviewSubmitted(false);
                 }}
-                className="text-xs text-[#6B2135] hover:text-rose-800 font-medium"
+                className="text-xs text-[[#475569]] hover:text-[#9E1B32] font-medium"
               >
                 Close
               </button>
@@ -1485,7 +1479,7 @@ export default function CustomerPage() {
   return (
     <Suspense
       fallback={
-        <div className="max-w-7xl mx-auto px-6 py-20 text-center text-rose-800 text-sm">
+        <div className="max-w-7xl mx-auto px-6 py-20 text-center text-[#9E1B32] text-sm">
           Loading TapServe Customer Panel...
         </div>
       }
